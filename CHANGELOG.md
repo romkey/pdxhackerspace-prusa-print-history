@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-11-28
+
 ### Added
 - **Settings → Claims → Pauses before cancelling** (default 3). An unclaimed print that keeps being continued without a claim is paused again up to this many times; continued once more, it is cancelled. The claim webhook gets a `print_cancelled` notice when that happens.
 

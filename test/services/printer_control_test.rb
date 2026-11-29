@@ -36,6 +36,20 @@ class PrinterControlTest < ActiveSupport::TestCase
     assert_empty client.calls
   end
 
+  test 'resumes a bambu print the printer reports as attention while paused' do
+    client = FakeClient.new({ 'id' => 'task-1', 'state' => 'ATTENTION' })
+    PrinterControl.new(printers(:bambu_p2s), client: client).resume
+
+    assert_equal [[:resume, 'task-1']], client.calls
+  end
+
+  test 'refuses to resume a prusa print in attention' do
+    client = FakeClient.new({ 'id' => 5, 'state' => 'ATTENTION' })
+
+    assert_raises(PrinterControl::NotAllowed) { PrinterControl.new(@printer, client: client).resume }
+    assert_empty client.calls
+  end
+
   test 'refuses when there is no job' do
     client = FakeClient.new(nil)
 

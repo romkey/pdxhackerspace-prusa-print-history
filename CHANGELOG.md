@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Claiming a print that was paused for a claim on a Bambu printer now continues it. The printer often reports such a pause as needing attention, and the app refused to resume it from that state. Admins' **Resume** button on Bambu printers works in that state too.
+
 ## [0.25.0] - 2026-11-28
 
 ### Added

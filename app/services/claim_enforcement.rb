@@ -27,7 +27,7 @@ class ClaimEnforcement
     ClaimEnforcementWebhookJob.perform_later(@job.id, ClaimEnforcementWebhook::CONTINUED, ['claimed'])
     true
   rescue PrinterControl::NotAllowed => e
-    Rails.logger.info("[ClaimEnforcement] not continuing job ##{@job.id}: #{e.message}")
+    Rails.logger.warn("[ClaimEnforcement] not continuing job ##{@job.id}: #{e.message}")
     drop_hold!
     false
   end

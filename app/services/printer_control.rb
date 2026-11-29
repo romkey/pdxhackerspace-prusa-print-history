@@ -35,7 +35,7 @@ class PrinterControl
 
   def resume
     refuse_out_of_service!
-    perform(%w[PAUSED], 'resume') { |id| @client.resume_job(id) }
+    perform(resume_states, 'resume') { |id| @client.resume_job(id) }
   end
 
   def stop
@@ -62,6 +62,13 @@ class PrinterControl
     else
       "#{base} isn't a G-code file (.gcode or .bgcode)."
     end
+  end
+
+  # A Bambu printer that is paused with any error or HMS code set (it may set one for a
+  # pause it was sent) reads as ATTENTION rather than PAUSED. It still takes resume there,
+  # as it does from Bambu Studio.
+  def resume_states
+    @printer.bambu? ? %w[PAUSED ATTENTION] : %w[PAUSED]
   end
 
   def submit_states

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.5] - 2026-11-30
+
 ### Changed
 
 - A job's print timeline now shows a claim hold as its own striped stretch ("Paused waiting for a claim"), from the

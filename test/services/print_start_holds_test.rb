@@ -43,6 +43,7 @@ class PrintStartHoldsTest < ActiveJob::TestCase
     assert_equal 1, @job.claim_pause_count
     assert_match(/pause 1 of 3/, @job.events.recent.first.message)
     assert_no_match(/cancelled/, @job.events.recent.first.message)
+    assert_equal 'Paused: waiting for a claim', @job.events.recent.first.headline
   end
 
   test 'leaves a print alone on a printer exempted from both enforcement settings' do
@@ -89,6 +90,7 @@ class PrintStartHoldsTest < ActiveJob::TestCase
     assert_not @job.claim_held?
     assert_equal 'ABS needs ventilation.', @job.filament_hold_reason
     assert_match(/may not run this filament: ABS needs ventilation/, @job.events.recent.first.message)
+    assert_equal 'filament_hold', @job.events.recent.first.reason
   end
 
   test 'one pause covers both an unclaimed print and a disallowed filament' do
@@ -104,6 +106,7 @@ class PrintStartHoldsTest < ActiveJob::TestCase
 
     assert_predicate @job, :claim_held?
     assert_equal 'PA-CF needs a hardened nozzle and ventilation.', @job.filament_hold_reason
+    assert_equal 'claim_and_filament_hold', @job.events.recent.first.reason
   end
 
   test 'lets allowed and unknown filaments through' do
@@ -191,6 +194,7 @@ class PrintStartHoldsTest < ActiveJob::TestCase
     event = @job.events.recent.first
 
     assert_equal 'cancelled', event.event_type
-    assert_match(/after 2 pauses/, event.message)
+    assert_equal 'Cancelled: nobody claimed it', event.headline
+    assert_match(/because nobody claimed it.*after 2 pauses/, event.message)
   end
 end

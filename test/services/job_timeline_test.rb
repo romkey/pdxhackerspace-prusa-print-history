@@ -86,6 +86,47 @@ class JobTimelineTest < ActiveSupport::TestCase
     assert_includes segments.last.title, '5m'
   end
 
+  test 'shows a claim hold from its pause until the claim continues the print' do
+    @job.events.destroy_all
+    @job.update!(status: 'printing')
+    @job.events.create!(event_type: 'started', to_status: 'printing', occurred_at: @started_at)
+    @job.events.create!(event_type: 'paused', reason: 'claim_hold', from_status: 'printing', to_status: 'paused',
+                        occurred_at: @now - 25.minutes)
+    # A Bambu pause then reads as attention: still the same hold.
+    @job.events.create!(event_type: 'attention', from_status: 'paused', to_status: 'attention',
+                        occurred_at: @now - 24.minutes)
+    @job.events.create!(event_type: 'resumed', reason: 'claim_continued', from_status: 'attention',
+                        to_status: 'printing', occurred_at: @now - 15.minutes)
+
+    timeline = JobTimeline.new(@job, now: @now)
+
+    assert_equal %w[printing claim_hold printing], timeline.segments.map(&:status)
+    assert_includes timeline.segments[1].title, 'Paused waiting for a claim · 10m'
+    assert_equal %w[S W A K], timeline.markers.map(&:short_label)
+    assert_includes timeline.legend.map(&:label), 'Claimed: print continued'
+  end
+
+  test 'a print still held for a claim ends in a claim hold segment' do
+    @job.events.destroy_all
+    @job.update!(status: 'attention')
+    @job.events.create!(event_type: 'started', to_status: 'printing', occurred_at: @started_at)
+    @job.events.create!(event_type: 'paused', reason: 'claim_hold', from_status: 'printing', to_status: 'paused',
+                        occurred_at: @now - 10.minutes)
+
+    assert_equal 'claim_hold', JobTimeline.new(@job, now: @now).segments.last.status
+  end
+
+  test 'marks a cancel for no claim' do
+    @job.events.create!(event_type: 'cancelled', reason: 'claim_cancelled', from_status: 'printing',
+                        to_status: 'cancelled', occurred_at: @now - 1.minute)
+
+    marker = JobTimeline.new(@job, now: @now).markers.last
+
+    assert_equal 'U', marker.short_label
+    assert_equal 'job-timeline__mark--danger', marker.css_class
+    assert_includes marker.title, 'Cancelled: nobody claimed it'
+  end
+
   test 'uses ended_at as timeline end for finished jobs' do
     ended_at = @now - 5.minutes
     @job.update!(status: 'finished', ended_at: ended_at)

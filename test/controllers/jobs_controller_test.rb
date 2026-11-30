@@ -79,6 +79,18 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test 'show spells out claim pauses, continues and cancels in the events list' do
+    @job.events.create!(event_type: 'paused', reason: 'claim_hold', from_status: 'printing', to_status: 'paused',
+                        occurred_at: 3.minutes.ago, message: 'Paused automatically because nobody has claimed it.')
+    @job.events.create!(event_type: 'cancelled', reason: 'claim_cancelled', from_status: 'printing',
+                        to_status: 'cancelled', occurred_at: 1.minute.ago, message: 'Cancelled automatically.')
+    get job_path(@job)
+
+    assert_select 'li.job-event--warning .fw-medium', text: 'Paused: waiting for a claim'
+    assert_select 'li.job-event--warning div', text: 'Paused automatically because nobody has claimed it.'
+    assert_select 'li.job-event--danger .fw-medium', text: 'Cancelled: nobody claimed it'
+  end
+
   test 'show owner section shows username only' do
     @job.update!(owner: users(:viewer))
     get job_path(@job)

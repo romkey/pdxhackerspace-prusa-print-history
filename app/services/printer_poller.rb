@@ -379,7 +379,8 @@ class PrinterPoller
     last_status = job.events.recent.first&.to_status
     return if new_status.blank? || new_status == last_status
 
-    event = job.events.create!(event_attributes(new_status, last_status, status_payload))
+    event = job.events.create!(event_attributes(new_status, last_status, status_payload)
+                                 .merge(filament_continue_attributes(job, new_status)))
 
     CaptureEventPhotoJob.perform_later(event.id) if @printer.camera_configured?
     enqueue_connect_error_sync(event, new_status)
@@ -426,6 +427,15 @@ class PrinterPoller
     message = printer_error_message(status_payload, new_status)
     attrs[:message] = message if message.present?
     attrs
+  end
+
+  # Someone continued a filament-held print at the printer: say so, since that's taken as
+  # accepting the filament (the hold is cleared right after).
+  def filament_continue_attributes(job, new_status)
+    return {} unless new_status == 'printing' && job.filament_held? && hold_settled?(job)
+
+    { reason: 'filament_continued',
+      message: "Continued at the printer while held for its filament (#{job.filament_hold_reason})." }
   end
 
   def printer_error_message(status_payload, new_status)

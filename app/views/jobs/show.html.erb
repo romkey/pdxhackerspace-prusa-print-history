@@ -96,7 +96,7 @@
           <% if @events.any? %>
             <ul class="list-unstyled mb-0">
               <% @events.each do |event| %>
-                <li class="d-flex gap-3 border-bottom py-2">
+                <li class="d-flex gap-3 border-bottom py-2 <%= job_event_tone_class(event) %>">
                   <div style="width: 96px;">
                     <% if event.photo.attached? %>
                       <%= image_tag storage_blob_path(event.photo), class: 'img-fluid rounded', style: 'max-height: 64px;' %>
@@ -105,10 +105,13 @@
                     <% end %>
                   </div>
                   <div class="flex-grow-1">
-                    <div class="fw-medium"><%= event.event_type.humanize %></div>
+                    <div class="fw-medium"><%= event.headline %></div>
+                    <% if event.enforcement? && event.message %>
+                      <div class="text-13"><%= event.message %></div>
+                    <% end %>
                     <div class="text-13 text-secondary">
                       <% if event.from_status %><%= event.from_status %> → <% end %><%= event.to_status %>
-                      <% if event.message %>&middot; <%= event.message %><% end %>
+                      <% if event.message && !event.enforcement? %>&middot; <%= event.message %><% end %>
                     </div>
                   </div>
                   <div class="text-secondary text-13" title="<%= l(event.occurred_at, format: :precise) %>">

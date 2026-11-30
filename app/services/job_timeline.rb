@@ -30,13 +30,14 @@ class JobTimeline
       position = percent_for(event.occurred_at)
       next if position.nil?
 
+      key = event.reason.presence || event.event_type
       Marker.new(
         position_percent: position,
-        event_type: event.event_type,
-        short_label: MARKER_SHORT_LABELS.fetch(event.event_type, event.event_type.first.upcase),
+        event_type: key,
+        short_label: MARKER_SHORT_LABELS.fetch(key, key.first.upcase),
         occurred_at: event.occurred_at,
         title: marker_title(event),
-        css_class: MARKER_CLASSES.fetch(event.event_type, 'job-timeline__mark--muted')
+        css_class: MARKER_CLASSES.fetch(key, 'job-timeline__mark--muted')
       )
     end
   end
@@ -88,7 +89,7 @@ class JobTimeline
 
     if points.size == 1
       start_time, = points.first
-      segment = segment_between(start_time, finish, @job.status)
+      segment = segment_between(start_time, finish, tail_status(points.first.last))
       return segment ? [segment] : []
     end
 
@@ -96,8 +97,8 @@ class JobTimeline
       segment_between(start_time, end_time, status)
     end
 
-    last_time, = points.last
-    tail = segment_between(last_time, finish, @job.status)
+    last_time, last_status = points.last
+    tail = segment_between(last_time, finish, tail_status(last_status))
     segments << tail if tail
     segments
   end
@@ -122,7 +123,7 @@ class JobTimeline
 
     points = [[start, initial_status(window_events.first)]]
     window_events.each do |event|
-      append_point(points, clamp_time(event.occurred_at), status_for_event(event))
+      append_point(points, clamp_time(event.occurred_at), held_status(points.last.last, status_for_event(event)))
     end
     points
   end
@@ -132,6 +133,8 @@ class JobTimeline
   end
 
   def append_point(points, time, status)
+    return if points.last&.last == status
+
     if points.last&.first == time
       points[-1] = [time, status]
     else

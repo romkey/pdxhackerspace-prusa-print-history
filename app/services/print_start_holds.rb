@@ -85,9 +85,16 @@ class PrintStartHolds
     @job.update!(status: 'paused', claim_hold_at: (now if claim), filament_hold_at: (now if filament),
                  filament_hold_reason: filament, claim_pause_count: @job.claim_pause_count + (claim ? 1 : 0))
     event = @job.events.create!(event_type: 'paused', from_status: 'printing', to_status: 'paused',
-                                occurred_at: now, message: message(claim, filament))
+                                occurred_at: now, reason: hold_reason(claim, filament),
+                                message: message(claim, filament))
     CaptureEventPhotoJob.perform_later(event.id) if @job.printer.camera_configured?
     ClaimEnforcementWebhookJob.perform_later(@job.id, ClaimEnforcementWebhook::PAUSED, reasons(claim, filament))
+  end
+
+  def hold_reason(claim, filament)
+    return 'claim_hold' unless filament
+
+    claim ? 'claim_and_filament_hold' : 'filament_hold'
   end
 
   def message(claim, filament)

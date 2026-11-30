@@ -513,7 +513,11 @@ class PrinterPollerTest < ActiveJob::TestCase
 
     PrinterPoller.new(@printer, prusalink: stub_prusalink(payloads), home_assistant: stub_home_assistant).poll!
 
-    assert_equal 'resumed', job.events.recent.first.event_type
+    event = job.events.recent.first
+
+    assert_equal 'resumed', event.event_type
+    assert_equal 'filament_continued', event.reason
+    assert_match(/held for its filament \(ABS needs ventilation\.\)/, event.message)
     assert_not job.reload.held?
   end
 

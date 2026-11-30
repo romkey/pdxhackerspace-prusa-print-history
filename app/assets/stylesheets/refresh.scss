@@ -311,6 +311,19 @@ body {
 .job-timeline__segment--finished { background-color: #2f6f4f; }
 .job-timeline__segment--cancelled { background-color: #6e7681; }
 .job-timeline__segment--pending { background-color: #30363d; }
+// Held by the app (claim / filament enforcement): striped so it can't be mistaken for an
+// ordinary pause.
+.job-timeline__segment--claim-hold {
+  background: repeating-linear-gradient(135deg, #e3a008 0 6px, #7a5600 6px 12px);
+}
+.job-timeline__segment--filament-hold {
+  background: repeating-linear-gradient(135deg, #e5484d 0 6px, #7d1f22 6px 12px);
+}
+
+// Event rows for the app's own pauses, continues and cancels.
+.job-event--warning { border-left: 4px solid var(--bs-warning); padding-left: .5rem; }
+.job-event--danger { border-left: 4px solid var(--bs-danger); padding-left: .5rem; }
+.job-event--success { border-left: 4px solid var(--bs-success); padding-left: .5rem; }
 
 .job-timeline__marks {
   position: relative;

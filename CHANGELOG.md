@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.3] - 2026-11-29
+
 ### Fixed
 - Claiming a print the app paused for a claim now continues it even when the print had lost its hold marker, as could happen with Bambu printers. Previously the claim was recorded but the print stayed paused. The app now logs "[ClaimEnforcement] sent resume for claimed job" when it sends the resume.
 

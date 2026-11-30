@@ -98,7 +98,14 @@ class Job < ApplicationRecord
   def awaiting_claim?
     return false unless owner_id.nil? && CLAIM_WAIT_STATUSES.include?(status)
 
-    claim_held? || printer.enforces_claims?
+    paused_for_claim? || printer.enforces_claims?
+  end
+
+  # Stopped because the app paused it for a claim. claim_hold_at says so directly; a print
+  # the app has paused for a claim before (claim_pause_count) that is stopped again counts
+  # too, so a missing hold flag can't keep a claim from continuing it.
+  def paused_for_claim?
+    claim_held? || (claim_pause_count.positive? && CLAIM_WAIT_STATUSES.include?(status))
   end
 
   # Cancelled by ClaimHoldCancellation recently enough that the printer may still be reporting
@@ -116,7 +123,7 @@ class Job < ApplicationRecord
   private
 
   def claimed_while_held?
-    saved_change_to_owner_id? && owner_id.present? && claim_hold_at.present?
+    saved_change_to_owner_id? && owner_id.present? && paused_for_claim?
   end
 
   def release_claim_hold

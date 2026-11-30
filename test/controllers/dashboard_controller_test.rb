@@ -570,7 +570,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select '.dashboard-printer-card', text: /Prusa XL/ do
       assert_select '.printer-filaments .badge', text: 'PA-CF'
       assert_select '.claim-hold-alert.alert-warning', text: /Paused: waiting for a claim.*Pause 1 of 3/m
-      assert_select '.claim-hold-alert a[href=?]', job_path(jobs(:active_xl)), text: 'Claim this print'
+      assert_select '.claim-hold-alert a[href=?]', login_path, text: 'Sign in to claim'
     end
     assert_select '.dashboard-printer-card', text: /Prusa MK4/ do
       assert_select '.printer-filaments .badge', text: 'PA-CF', count: 0
@@ -601,6 +601,19 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
       assert_select '.dashboard-claim-ribbon', text: /Paused: waiting for a claim/
       assert_select '.claim-hold-alert', text: /Paused: waiting for a claim/
     end
+  end
+
+  test 'the claim banner button opens a claim dialog that claims the print' do
+    job = jobs(:active_xl)
+    job.update!(status: 'paused', owner: nil, claim_hold_at: 1.minute.ago, claim_pause_count: 1)
+    login_as(users(:admin))
+
+    get root_path
+
+    modal_id = ActionView::RecordIdentifier.dom_id(job, :claim_hold_modal)
+
+    assert_select ".claim-hold-alert button[data-bs-target='##{modal_id}']", text: /Claim this print/
+    assert_select "##{modal_id} form[action=?]", claim_job_path(job)
   end
 
   test 'the last claim pause warns that continuing again cancels the print' do

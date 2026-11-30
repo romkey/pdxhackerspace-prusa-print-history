@@ -1,11 +1,13 @@
 <% job = local_assigns.fetch(:job) %>
+<%# modal_id lets a second copy (the claim-hold banner's) sit on the same page. %>
+<% modal_id = local_assigns.fetch(:modal_id, dom_id(job, :claim_modal)) %>
 
-<div class="modal fade" id="<%= dom_id(job, :claim_modal) %>" tabindex="-1"
-     aria-labelledby="<%= dom_id(job, :claim_modal_label) %>" aria-hidden="true">
+<div class="modal fade" id="<%= modal_id %>" tabindex="-1"
+     aria-labelledby="<%= modal_id %>_label" aria-hidden="true">
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="<%= dom_id(job, :claim_modal_label) %>">Claim print</h5>
+        <h5 class="modal-title" id="<%= modal_id %>_label">Claim print</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">

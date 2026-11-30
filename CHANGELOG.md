@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Claim this print** in the "Paused: waiting for a claim" banner now opens the claim dialog and claims the print. Before, it only opened the print's page. Signed-out visitors get **Sign in to claim** instead.
+- Claiming a print that is stopped on a printer that enforces claims now always continues it. Before, the claim was saved but the print stayed paused if the app had lost track of having paused it.
+
 ## [0.25.3] - 2026-11-29
 
 ### Fixed

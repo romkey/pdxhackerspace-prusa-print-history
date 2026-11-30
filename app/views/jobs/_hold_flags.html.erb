@@ -20,7 +20,15 @@
             Continuing it unclaimed only pauses it again.
           </div>
         <% end %>
-        <%= link_to 'Claim this print', job_path(job), class: 'btn btn-sm btn-primary mt-2' %>
+        <% if job_show_claim_button?(job) %>
+          <button type="button" class="btn btn-sm btn-primary mt-2"
+                  data-bs-toggle="modal" data-bs-target="#<%= dom_id(job, :claim_hold_modal) %>">
+            Claim this print
+          </button>
+          <%= render 'jobs/claim_modal', job: job, modal_id: dom_id(job, :claim_hold_modal) %>
+        <% elsif !logged_in? %>
+          <%= link_to 'Sign in to claim', login_path, class: 'btn btn-sm btn-primary mt-2' %>
+        <% end %>
       </div>
     <% end %>
     <% if job.filament_held? %>

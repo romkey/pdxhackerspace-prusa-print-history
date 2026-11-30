@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- A print stopped waiting for a claim is now flagged at the top of its dashboard card: an amber band across the camera photo reads "Paused: waiting for a claim", and the card gets a thick amber outline. The printer's status reads "paused · waiting for a claim" (or "attention · waiting for a claim") on the dashboard, the printer list, and the printer page.
+
+### Fixed
+- The "Paused: waiting for a claim" banner now shows for any stopped, unclaimed print on a printer that enforces claims, including Bambu prints that report a pause as needing attention. Previously it could be missing even though the app kept re-pausing the print.
+
 ## [0.25.1] - 2026-11-28
 
 ### Fixed

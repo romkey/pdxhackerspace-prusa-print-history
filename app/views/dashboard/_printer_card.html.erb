@@ -52,6 +52,12 @@
                       class: 'dashboard-image dashboard-image-placeholder',
                       alt: "No camera photo for #{printer.name}" %>
       <% end %>
+      <% if current_job&.awaiting_claim? %>
+        <div class="dashboard-claim-ribbon">
+          <i class="bi bi-pause-circle-fill" aria-hidden="true"></i>
+          Paused: waiting for a claim
+        </div>
+      <% end %>
     </div>
 
     <div class="dashboard-image-wrap dashboard-image-wrap--<%= card.image_outline_status %>">

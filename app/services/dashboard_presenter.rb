@@ -1,5 +1,6 @@
 class DashboardPresenter
   ATTENTION_OUTLINE_STATUSES = %w[paused attention error].freeze
+  OUTLINE_FOR_STATUS = { 'printing' => 'printing', 'idle' => 'ready' }.freeze
   EXCLUSIVE_STATUS_FILTERS = %w[idle printing attention offline].freeze
   STATUS_FILTERS = EXCLUSIVE_STATUS_FILTERS
   SPECIAL_FILTERS = (STATUS_FILTERS + %w[my_prints]).freeze
@@ -57,10 +58,10 @@ class DashboardPresenter
 
     def image_outline_status
       return 'out-of-service' if printer.out_of_service?
+      return 'claim' if current_job&.awaiting_claim?
 
       status = printer.display_status
-      return 'printing' if status == 'printing'
-      return 'ready' if status == 'idle'
+      return DashboardPresenter::OUTLINE_FOR_STATUS[status] if DashboardPresenter::OUTLINE_FOR_STATUS.key?(status)
       return 'ready' if printer.prusalink_connection_status == :reachable &&
                         DashboardPresenter::ATTENTION_OUTLINE_STATUSES.exclude?(status)
 

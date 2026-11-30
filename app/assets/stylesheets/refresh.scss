@@ -238,6 +238,28 @@ body {
   border-color: var(--bs-danger);
 }
 
+.dashboard-image-wrap--claim .dashboard-image {
+  border-color: var(--bs-warning);
+  border-width: 4px;
+}
+
+// A print stopped until someone claims it: a band across the top of the camera photo, so
+// the card says so before anything else on it.
+.dashboard-image-wrap {
+  position: relative;
+}
+
+.dashboard-claim-ribbon {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 0.5rem;
+  background: var(--bs-warning);
+  color: var(--bs-dark);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
 .dashboard-image-wrap--out-of-service .dashboard-image {
   border-color: var(--bs-border-color);
   opacity: 0.45;

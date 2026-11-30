@@ -6,6 +6,7 @@ class Job < ApplicationRecord
   STATUSES = %w[pending printing paused attention error finished cancelled].freeze
   ACTIVE_STATUSES   = %w[printing paused attention error].freeze
   TERMINAL_STATUSES = %w[finished cancelled].freeze
+  CLAIM_WAIT_STATUSES = %w[paused attention].freeze
   CLEAR_OUTCOMES = %w[success failed].freeze
   CLEAR_FAILURE_REASONS = {
     'spaghetti' => 'Spaghetti',
@@ -89,6 +90,15 @@ class Job < ApplicationRecord
   # Paused by PrintStartHolds and not resumed since.
   def held?
     claim_held? || filament_held?
+  end
+
+  # Stopped (paused, or a Bambu pause that reads as attention) and unclaimed, where a claim
+  # is what it's waiting for: it was paused for one, or its printer enforces claims and
+  # would only pause it again if it were continued.
+  def awaiting_claim?
+    return false unless owner_id.nil? && CLAIM_WAIT_STATUSES.include?(status)
+
+    claim_held? || printer.enforces_claims?
   end
 
   # Cancelled by ClaimHoldCancellation recently enough that the printer may still be reporting

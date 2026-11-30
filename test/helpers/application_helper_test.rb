@@ -39,6 +39,14 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal 'offline', printer_status_label(printer)
   end
 
+  test 'printer_status_label says when the current print is waiting for a claim' do
+    printer = printers(:prusa_xl)
+    printer.update!(prusalink_key: 'secret', prusalink_reachable: true)
+    jobs(:active_xl).update!(status: 'paused', owner: nil, claim_hold_at: 1.minute.ago)
+
+    assert_equal 'paused · waiting for a claim', printer_status_label(printer)
+  end
+
   test 'printer_idle_dot_class reflects PrusaLink reachability' do
     printer = printers(:prusa_xl)
     printer.update!(prusalink_key: 'secret', prusalink_reachable: true)

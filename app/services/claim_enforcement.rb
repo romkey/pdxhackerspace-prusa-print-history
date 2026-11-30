@@ -14,7 +14,7 @@ class ClaimEnforcement
   # Continues a held print once it has an owner. Connection errors propagate so the caller
   # (ClaimHoldReleaseJob) can retry; a print that is no longer paused just loses its hold.
   def release!
-    return false if @job.owner_id.blank? || !@job.paused_for_claim?
+    return false unless claimed_and_held?
 
     if !@job.active? || @job.filament_hold_at.present?
       drop_hold!
@@ -33,6 +33,10 @@ class ClaimEnforcement
   end
 
   private
+
+  def claimed_and_held?
+    @job.owner_id.present? && (@job.claim_held? || @job.paused_for_claim?)
+  end
 
   def control
     PrinterControl.new(@job.printer, client: @client)

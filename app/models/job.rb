@@ -93,19 +93,19 @@ class Job < ApplicationRecord
   end
 
   # Stopped (paused, or a Bambu pause that reads as attention) and unclaimed, where a claim
-  # is what it's waiting for: it was paused for one, or its printer enforces claims and
-  # would only pause it again if it were continued.
+  # is what it's waiting for.
   def awaiting_claim?
-    return false unless owner_id.nil? && CLAIM_WAIT_STATUSES.include?(status)
-
-    paused_for_claim? || printer.enforces_claims?
+    owner_id.nil? && paused_for_claim?
   end
 
-  # Stopped because the app paused it for a claim. claim_hold_at says so directly; a print
-  # the app has paused for a claim before (claim_pause_count) that is stopped again counts
-  # too, so a missing hold flag can't keep a claim from continuing it.
+  # Stopped because of claim enforcement: the app paused it for a claim (claim_hold_at,
+  # claim_pause_count), or it is stopped on a printer that enforces claims, which would only
+  # pause it again if it were continued unclaimed. The hold flags alone aren't relied on, so
+  # a missing one can't keep a claim from continuing the print.
   def paused_for_claim?
-    claim_held? || (claim_pause_count.positive? && CLAIM_WAIT_STATUSES.include?(status))
+    return false unless CLAIM_WAIT_STATUSES.include?(status)
+
+    claim_held? || claim_pause_count.positive? || printer.enforces_claims?
   end
 
   # Cancelled by ClaimHoldCancellation recently enough that the printer may still be reporting
@@ -123,7 +123,7 @@ class Job < ApplicationRecord
   private
 
   def claimed_while_held?
-    saved_change_to_owner_id? && owner_id.present? && paused_for_claim?
+    saved_change_to_owner_id? && owner_id.present? && (claim_held? || paused_for_claim?)
   end
 
   def release_claim_hold

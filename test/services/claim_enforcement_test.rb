@@ -55,7 +55,16 @@ class ClaimEnforcementTest < ActiveJob::TestCase
     assert_equal [[:resume, 5]], client.calls
   end
 
-  test 'does not resume a stopped print the app never paused for a claim' do
+  test 'continues a claimed print stopped on a claim-enforcing printer with no hold recorded' do
+    @job.update!(status: 'paused', claim_hold_at: nil, claim_pause_count: 0, owner: users(:viewer))
+    client = FakeClient.new('PAUSED')
+
+    assert ClaimEnforcement.release!(@job, client:)
+    assert_equal [[:resume, 5]], client.calls
+  end
+
+  test 'does not resume a stopped print when claims are not enforced and it was never held' do
+    Setting.enforce_claims = false
     @job.update!(status: 'attention', claim_hold_at: nil, claim_pause_count: 0, owner: users(:viewer))
     client = FakeClient.new('ATTENTION')
 

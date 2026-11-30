@@ -131,6 +131,15 @@ class JobTest < ActiveSupport::TestCase
     end
   end
 
+  test 'claiming a print the app paused for a claim queues continuing it without the hold flag' do
+    job = jobs(:active_xl)
+    job.update!(owner: nil, status: 'attention', claim_hold_at: nil, claim_pause_count: 1)
+
+    assert_enqueued_with(job: ClaimHoldReleaseJob, args: [job.id]) do
+      job.update!(owner: users(:viewer))
+    end
+  end
+
   test 'claiming a print that is not held does not queue a release' do
     job = jobs(:active_xl)
     job.update!(owner: nil)

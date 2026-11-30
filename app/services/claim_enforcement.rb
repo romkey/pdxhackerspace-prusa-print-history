@@ -1,7 +1,6 @@
 # Claim enforcement (Setting.enforce_claims?): PrintStartHolds pauses a print that is still
-# unclaimed when the poller first sees it start and marks it with claim_hold_at. Once someone
-# claims it, this continues it, unless it is also held for its filament. Each continue is
-# reported to the optional webhook.
+# unclaimed and marks it (Job#paused_for_claim?). Once someone claims it, this continues it,
+# unless it is also held for its filament. Each continue is reported to the optional webhook.
 class ClaimEnforcement
   def self.release!(job, client: nil)
     new(job, client:).release!
@@ -15,7 +14,7 @@ class ClaimEnforcement
   # Continues a held print once it has an owner. Connection errors propagate so the caller
   # (ClaimHoldReleaseJob) can retry; a print that is no longer paused just loses its hold.
   def release!
-    return false if @job.claim_hold_at.blank? || @job.owner_id.blank?
+    return false if @job.owner_id.blank? || !@job.paused_for_claim?
 
     if !@job.active? || @job.filament_hold_at.present?
       drop_hold!
@@ -23,6 +22,7 @@ class ClaimEnforcement
     end
 
     control.resume
+    Rails.logger.info("[ClaimEnforcement] sent resume for claimed job ##{@job.id} on #{@job.printer.name}")
     @job.update!(claim_hold_at: nil)
     ClaimEnforcementWebhookJob.perform_later(@job.id, ClaimEnforcementWebhook::CONTINUED, ['claimed'])
     true

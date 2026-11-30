@@ -46,6 +46,23 @@ class ClaimEnforcementTest < ActiveJob::TestCase
     assert_not @job.reload.claim_held?
   end
 
+  test 'continues a claimed bambu print the app paused for a claim even if its hold flag is missing' do
+    printer = printers(:bambu_p2s)
+    @job.update!(printer:, status: 'attention', claim_hold_at: nil, claim_pause_count: 2, owner: users(:viewer))
+    client = FakeClient.new('ATTENTION')
+
+    assert ClaimEnforcement.release!(@job, client:)
+    assert_equal [[:resume, 5]], client.calls
+  end
+
+  test 'does not resume a stopped print the app never paused for a claim' do
+    @job.update!(status: 'attention', claim_hold_at: nil, claim_pause_count: 0, owner: users(:viewer))
+    client = FakeClient.new('ATTENTION')
+
+    assert_not ClaimEnforcement.release!(@job, client:)
+    assert_empty client.calls
+  end
+
   test 'drops the hold without resuming when the print is no longer paused' do
     @job.update!(status: 'paused', claim_hold_at: 1.minute.ago, owner: users(:viewer))
     client = FakeClient.new('PRINTING')

@@ -94,9 +94,9 @@
           <% if events.any? %>
             <ul class="list-unstyled mb-0">
               <% events.each do |event| %>
-                <li class="d-flex justify-content-between border-bottom py-2 text-13">
+                <li class="d-flex justify-content-between border-bottom py-2 text-13 <%= job_event_tone_class(event) %>">
                   <div>
-                    <span class="fw-medium"><%= event.event_type.humanize %></span>
+                    <span class="fw-medium"><%= event.headline %></span>
                     <span class="text-secondary">
                       <% if event.from_status %><%= event.from_status %> → <% end %><%= event.to_status %>
                     </span>

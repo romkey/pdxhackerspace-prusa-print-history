@@ -6,7 +6,9 @@ module JobTimelineCatalog
     'error' => 'job-timeline__segment--error',
     'finished' => 'job-timeline__segment--finished',
     'cancelled' => 'job-timeline__segment--cancelled',
-    'pending' => 'job-timeline__segment--pending'
+    'pending' => 'job-timeline__segment--pending',
+    'claim_hold' => 'job-timeline__segment--claim-hold',
+    'filament_hold' => 'job-timeline__segment--filament-hold'
   }.freeze
 
   STATUS_LABELS = {
@@ -16,8 +18,18 @@ module JobTimelineCatalog
     'error' => 'Error',
     'finished' => 'Finished',
     'cancelled' => 'Cancelled',
-    'pending' => 'Pending'
+    'pending' => 'Pending',
+    'claim_hold' => 'Paused waiting for a claim',
+    'filament_hold' => 'Paused: filament not allowed'
   }.freeze
+
+  # Segment status while the app holds a print, by the hold event's reason.
+  HOLD_STATUS_FOR_REASON = {
+    'claim_hold' => 'claim_hold',
+    'filament_hold' => 'filament_hold',
+    'claim_and_filament_hold' => 'filament_hold'
+  }.freeze
+  HOLD_STATUSES = HOLD_STATUS_FOR_REASON.values.uniq.freeze
 
   MARKER_CLASSES = {
     'started' => 'job-timeline__mark--success',
@@ -27,7 +39,13 @@ module JobTimelineCatalog
     'paused' => 'job-timeline__mark--warning',
     'finished' => 'job-timeline__mark--muted',
     'cancelled' => 'job-timeline__mark--muted',
-    'status_changed' => 'job-timeline__mark--muted'
+    'status_changed' => 'job-timeline__mark--muted',
+    'claim_hold' => 'job-timeline__mark--warning',
+    'filament_hold' => 'job-timeline__mark--danger',
+    'claim_and_filament_hold' => 'job-timeline__mark--danger',
+    'claim_continued' => 'job-timeline__mark--success',
+    'filament_continued' => 'job-timeline__mark--warning',
+    'claim_cancelled' => 'job-timeline__mark--danger'
   }.freeze
 
   MARKER_SHORT_LABELS = {
@@ -38,7 +56,13 @@ module JobTimelineCatalog
     'paused' => 'P',
     'finished' => 'F',
     'cancelled' => 'X',
-    'status_changed' => 'C'
+    'status_changed' => 'C',
+    'claim_hold' => 'W',
+    'filament_hold' => 'M',
+    'claim_and_filament_hold' => 'M',
+    'claim_continued' => 'K',
+    'filament_continued' => 'G',
+    'claim_cancelled' => 'U'
   }.freeze
 
   MARKER_LABELS = {
@@ -49,6 +73,12 @@ module JobTimelineCatalog
     'paused' => 'Paused',
     'finished' => 'Finished',
     'cancelled' => 'Cancelled',
-    'status_changed' => 'Status change'
+    'status_changed' => 'Status change',
+    'claim_hold' => 'Paused: waiting for a claim',
+    'filament_hold' => 'Paused: filament not allowed',
+    'claim_and_filament_hold' => 'Paused: filament not allowed',
+    'claim_continued' => 'Claimed: print continued',
+    'filament_continued' => 'Continued despite the filament hold',
+    'claim_cancelled' => 'Cancelled: nobody claimed it'
   }.freeze
 end

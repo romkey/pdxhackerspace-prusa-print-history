@@ -34,6 +34,10 @@ class ClaimEnforcementTest < ActiveJob::TestCase
 
     assert_equal [[:resume, 5]], client.calls
     assert_not @job.reload.claim_held?
+    event = @job.events.recent.first
+
+    assert_equal %w[resumed claim_continued paused printing],
+                 [event.event_type, event.reason, event.from_status, event.to_status]
   end
 
   test 'continues a claimed bambu print the printer reports as attention' do

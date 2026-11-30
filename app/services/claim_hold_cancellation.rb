@@ -1,7 +1,8 @@
 # Cancels an unclaimed print that has already been paused Setting.claim_hold_max_pauses times
 # for a claim and was continued again anyway. Called by PrintStartHolds#reapply_claim!.
 class ClaimHoldCancellation
-  MESSAGE = 'Cancelled automatically: it was continued without a claim after %d %s.'.freeze
+  MESSAGE = 'Cancelled automatically because nobody claimed it: it was continued without a claim ' \
+            'after %d %s.'.freeze
 
   def initialize(job, client: nil)
     @job = job
@@ -26,7 +27,7 @@ class ClaimHoldCancellation
     # running again (Job#claim_cancel_settling?).
     @job.update!(status: 'cancelled', ended_at: now, claim_cancelled_at: now)
     event = @job.events.create!(event_type: 'cancelled', from_status: 'printing', to_status: 'cancelled',
-                                occurred_at: now, message:)
+                                occurred_at: now, reason: 'claim_cancelled', message:)
     CaptureEventPhotoJob.perform_later(event.id) if @job.printer.camera_configured?
     ClaimEnforcementWebhookJob.perform_later(@job.id, ClaimEnforcementWebhook::CANCELLED, ['unclaimed'])
   end

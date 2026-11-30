@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- A job's print timeline now shows a claim hold as its own striped stretch ("Paused waiting for a claim"), from the
+  moment the app paused the print until a claim continued it, with its own markers for the pause (W), the
+  claim continuing it (K) and a cancel because nobody claimed it (U). Filament holds get a red striped stretch
+  and an M marker.
+- The Events list on the job page, the printer page and the Events page now spell these out in plain words:
+  "Paused: waiting for a claim", "Claimed: print continued", "Cancelled: nobody claimed it", "Paused: filament
+  not allowed on this printer" and "Continued at the printer despite the filament hold". Each has a colored
+  edge and its full explanation.
+- Claiming a held print now adds a "Claimed: print continued" event, so the timeline shows where the claim
+  restarted it.
+
 ## [0.25.4] - 2026-11-29
 
 ### Fixed

@@ -24,6 +24,7 @@ class ClaimEnforcement
     control.resume
     Rails.logger.info("[ClaimEnforcement] sent resume for claimed job ##{@job.id} on #{@job.printer.name}")
     @job.update!(claim_hold_at: nil)
+    record_continue!
     ClaimEnforcementWebhookJob.perform_later(@job.id, ClaimEnforcementWebhook::CONTINUED, ['claimed'])
     true
   rescue PrinterControl::NotAllowed => e
@@ -36,6 +37,15 @@ class ClaimEnforcement
 
   def claimed_and_held?
     @job.owner_id.present? && (@job.claim_held? || @job.paused_for_claim?)
+  end
+
+  # The poller compares against the latest event's to_status, so once the printer reports
+  # printing it won't add a second, unexplained resume.
+  def record_continue!
+    event = @job.events.create!(event_type: 'resumed', reason: 'claim_continued', from_status: @job.status,
+                                to_status: 'printing', occurred_at: Time.current,
+                                message: 'Continued automatically once it was claimed.')
+    CaptureEventPhotoJob.perform_later(event.id) if @job.printer.camera_configured?
   end
 
   def control

@@ -6,7 +6,19 @@ module JobTimelineFormatting
   end
 
   def status_for_event(event)
-    event.to_status.presence || inferred_status_for(event)
+    JobTimelineCatalog::HOLD_STATUS_FOR_REASON[event.reason] || event.to_status.presence || inferred_status_for(event)
+  end
+
+  # A hold lasts until the print runs again or ends: a Bambu pause that then reads as
+  # attention is still the same hold.
+  def held_status(previous, status)
+    still_held = JobTimelineCatalog::HOLD_STATUSES.include?(previous) && Job::CLAIM_WAIT_STATUSES.include?(status)
+    still_held ? previous : status
+  end
+
+  # The bar's last stretch follows the job's live status, unless the app is still holding it.
+  def tail_status(last_status)
+    held_status(last_status, @job.status)
   end
 
   def inferred_status_for(event)
@@ -22,7 +34,7 @@ module JobTimelineFormatting
   end
 
   def segment_title(status, seconds)
-    "#{status.humanize} · #{duration_label(seconds)}"
+    "#{JobTimelineCatalog::STATUS_LABELS.fetch(status, status.humanize)} · #{duration_label(seconds)}"
   end
 
   def duration_label(seconds)
@@ -40,7 +52,7 @@ module JobTimelineFormatting
   end
 
   def marker_title(event)
-    parts = [event.event_type.humanize]
+    parts = [event.headline]
     if event.from_status.present? && event.to_status.present?
       parts << "#{event.from_status} → #{event.to_status}"
     elsif event.to_status.present?

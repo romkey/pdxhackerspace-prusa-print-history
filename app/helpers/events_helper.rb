@@ -6,6 +6,21 @@ module EventsHelper
     'filament_change' => 'Filament change'
   }.freeze
 
+  # Row accent for events the app caused itself (claim / filament enforcement).
+  JOB_EVENT_TONES = {
+    'claim_hold' => 'warning',
+    'filament_hold' => 'danger',
+    'claim_and_filament_hold' => 'danger',
+    'claim_continued' => 'success',
+    'filament_continued' => 'warning',
+    'claim_cancelled' => 'danger'
+  }.freeze
+
+  def job_event_tone_class(job_event)
+    tone = JOB_EVENT_TONES[job_event.reason]
+    tone ? "job-event--#{tone}" : ''
+  end
+
   def events_filter_href(filter_name)
     active = Array(params[:filter]).map(&:to_s).first
     events_path(filter: active == filter_name ? nil : filter_name)
@@ -31,7 +46,7 @@ module EventsHelper
   def event_row_label(event)
     case event.record
     when JobEvent
-      event.record.event_type.humanize
+      event.record.headline
     when PrinterEvent
       'Filament change'
     end
@@ -59,6 +74,9 @@ module EventsHelper
 
   def event_status_dot_class(event)
     return 'status-muted' unless event.record.is_a?(JobEvent)
+
+    tone = JOB_EVENT_TONES[event.record.reason]
+    return "status-#{tone}" if tone
 
     case event.record.event_type
     when 'started' then 'status-success'

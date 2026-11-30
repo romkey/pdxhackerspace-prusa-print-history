@@ -87,6 +87,7 @@ module ApplicationHelper
   def printer_status_label(printer)
     return 'out of service' if printer.out_of_service?
     return 'offline' unless printer.prusalink_connection_status == :reachable
+    return "#{printer.display_status} · waiting for a claim" if printer.current_job&.awaiting_claim?
 
     printer.display_status
   end

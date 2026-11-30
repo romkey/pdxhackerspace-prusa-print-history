@@ -1,7 +1,7 @@
 <%# Why an active print is paused by PrintStartHolds. Renders nothing otherwise. %>
-<% if job&.active? && job.held? %>
+<% if job&.active? && (job.held? || job.awaiting_claim?) %>
   <div class="print-holds <%= local_assigns[:class] %>">
-    <% if job.claim_held? && job.owner_id.nil? %>
+    <% if job.awaiting_claim? %>
       <% final = job.claim_pauses_used_up? %>
       <div class="claim-hold-alert alert <%= final ? 'alert-danger' : 'alert-warning' %> mb-0" role="alert">
         <div class="claim-hold-alert-title">
@@ -16,7 +16,7 @@
           </div>
         <% else %>
           <div class="text-12">
-            Pause <%= job.claim_pause_count %> of <%= Setting.claim_hold_max_pauses %>.
+            <% if job.claim_pause_count.positive? %>Pause <%= job.claim_pause_count %> of <%= Setting.claim_hold_max_pauses %>.<% end %>
             Continuing it unclaimed only pauses it again.
           </div>
         <% end %>

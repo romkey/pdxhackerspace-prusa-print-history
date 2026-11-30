@@ -578,6 +578,31 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'a print waiting for a claim is flagged across the top of its printer card' do
+    jobs(:active_xl).update!(status: 'paused', owner: nil, claim_hold_at: 1.minute.ago, claim_pause_count: 1)
+
+    get root_path
+
+    assert_select '.dashboard-printer-card', text: /Prusa XL/ do
+      assert_select '.dashboard-image-wrap--claim .dashboard-claim-ribbon', text: /Paused: waiting for a claim/
+    end
+  end
+
+  test 'a Bambu print paused for a claim shows the claim banner while it reads as attention' do
+    Setting.enforce_claims = true
+    printer = printers(:bambu_p2s)
+    printer.update!(enforce_claims: true)
+    printer.jobs.create!(filename: 'cube.3mf', status: 'attention', started_at: 5.minutes.ago,
+                         claim_hold_at: nil, claim_pause_count: 1)
+
+    get root_path
+
+    assert_select '.dashboard-printer-card', text: /#{printer.name}/ do
+      assert_select '.dashboard-claim-ribbon', text: /Paused: waiting for a claim/
+      assert_select '.claim-hold-alert', text: /Paused: waiting for a claim/
+    end
+  end
+
   test 'the last claim pause warns that continuing again cancels the print' do
     jobs(:active_xl).update!(status: 'paused', owner: nil, claim_hold_at: 1.minute.ago, claim_pause_count: 3)
 

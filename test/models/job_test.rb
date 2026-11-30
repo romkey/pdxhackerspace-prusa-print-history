@@ -139,4 +139,39 @@ class JobTest < ActiveSupport::TestCase
       job.update!(owner: users(:viewer))
     end
   end
+
+  test 'a stopped unclaimed print is awaiting a claim when it was held for one' do
+    job = jobs(:active_xl)
+    job.update!(status: 'paused', owner: nil, claim_hold_at: 1.minute.ago)
+
+    assert_predicate job, :awaiting_claim?
+
+    job.update!(status: 'attention')
+
+    assert_predicate job, :awaiting_claim?
+  end
+
+  test 'a stopped unclaimed print on a claim-enforcing printer is awaiting a claim even without the hold flag' do
+    Setting.enforce_claims = true
+    job = jobs(:active_xl)
+    job.update!(status: 'attention', owner: nil, claim_hold_at: nil)
+
+    assert_predicate job, :awaiting_claim?
+  end
+
+  test 'a print is not awaiting a claim when claimed, running, or claims are not enforced' do
+    job = jobs(:active_xl)
+    job.update!(status: 'paused', owner: nil, claim_hold_at: nil)
+
+    assert_not job.awaiting_claim?, 'claims not enforced and never held'
+
+    Setting.enforce_claims = true
+    job.update!(status: 'printing')
+
+    assert_not job.awaiting_claim?, 'running'
+
+    job.update!(status: 'paused', owner: users(:viewer), claim_hold_at: 1.minute.ago)
+
+    assert_not job.awaiting_claim?, 'claimed'
+  end
 end

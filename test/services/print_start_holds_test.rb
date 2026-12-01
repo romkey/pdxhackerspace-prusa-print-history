@@ -197,4 +197,32 @@ class PrintStartHoldsTest < ActiveJob::TestCase
     assert_equal 'Cancelled: nobody claimed it', event.headline
     assert_match(/because nobody claimed it.*after 2 pauses/, event.message)
   end
+
+  test 'does not pause a print claimed after the poll loaded it' do
+    Setting.enforce_claims = true
+    stale = Job.find(@job.id)
+    Job.find(@job.id).update!(owner: users(:viewer))
+    client = FakeClient.new
+
+    assert_not PrintStartHolds.apply!(stale, client:)
+    assert_empty client.calls
+    assert_not PrintStartHolds.claim_required?(stale)
+  end
+
+  test 'continues a print claimed while it was being paused' do
+    Setting.enforce_claims = true
+    client = FakeClient.new
+    job_id = @job.id
+    viewer_id = users(:viewer).id
+    client.define_singleton_method(:pause_job) do |id|
+      calls << [:pause, id]
+      Job.find(job_id).update!(owner_id: viewer_id)
+    end
+
+    # One from the claim itself, one from the poll noticing the claim after its pause.
+    assert_enqueued_jobs 2, only: ClaimHoldReleaseJob do
+      assert PrintStartHolds.apply!(@job, client:)
+    end
+    assert_predicate @job.reload, :claim_held?
+  end
 end

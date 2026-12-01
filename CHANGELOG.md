@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Claiming a print in the few seconds after it started, before the app had paused it, no longer leaves it paused
+  anyway. The app now checks for a claim right before pausing, and if the claim lands while the pause is on its
+  way, it continues the print straight away.
+- An unclaimed print is now paused sooner after it starts. The app no longer waits for the print's thumbnail to
+  download before pausing it.
+
 ## [0.25.5] - 2026-11-30
 
 ### Changed

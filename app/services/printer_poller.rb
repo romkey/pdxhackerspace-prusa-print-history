@@ -97,8 +97,10 @@ class PrinterPoller
     sync_job_progress!(job, job_payload, status_payload)
     record_telemetry(job, status_payload)
     PrinterToolSync.sync!(job, head_entries)
-    JobImageCapture.capture_preview!(job, job_payload, client: @client)
+    # Holds go before the preview download (slow on a print's first poll) so an unclaimed
+    # print is paused as soon as possible; they need the tools synced for the filament check.
     apply_print_holds(job, detect_status_change(job, mapped_status, status_payload), status_payload)
+    JobImageCapture.capture_preview!(job, job_payload, client: @client)
     finalize_if_terminal(job, job_payload)
     update_printer_environment!(operational_state: 'idle', status_payload: status_payload) if job.reload.terminal?
 

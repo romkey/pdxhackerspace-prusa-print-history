@@ -11,6 +11,9 @@
 # taken as someone at the printer accepting a filament hold. Each claim pause is counted
 # (Job#claim_pause_count); once a print has been paused Setting.claim_hold_max_pauses times,
 # continuing it again without a claim cancels it (ClaimHoldCancellation).
+#
+# A claim can land on the dashboard while a poll is deciding to pause: the owner is re-read
+# from the database before pausing, and again after the hold is saved.
 class PrintStartHolds
   CLAIM_MESSAGE = 'Paused automatically because nobody has claimed this print (pause %<count>d of %<max>d). ' \
                   'Claim it to continue.'.freeze
@@ -56,7 +59,7 @@ class PrintStartHolds
   end
 
   def claim_required?
-    @job.status == 'printing' && @job.printer.enforces_claims? && @job.owner_id.nil?
+    @job.status == 'printing' && @job.printer.enforces_claims? && @job.owner_id.nil? && !claimed_meanwhile?
   end
 
   private
@@ -64,10 +67,26 @@ class PrintStartHolds
   def pause!(claim, filament)
     PrinterControl.new(@job.printer, client: @client).pause
     record!(claim, filament)
+    continue_if_claimed_meanwhile! if claim
     true
   rescue PrinterControl::NotAllowed, PrinterConnection::Error => e
     Rails.logger.warn("[PrintStartHolds] couldn't pause job ##{@job.id}: #{e.message}")
     false
+  end
+
+  # The poller loaded this job before it got here, and someone may have claimed it on the
+  # dashboard since: ask the database, not the in-memory copy.
+  def claimed_meanwhile?
+    Job.where(id: @job.id).where.not(owner_id: nil).exists?
+  end
+
+  # Claimed while the pause was on its way: continue it. The hold is already saved, so a claim
+  # landing after this check is caught by the claim's own release (Job#release_claim_hold).
+  def continue_if_claimed_meanwhile!
+    return unless claimed_meanwhile?
+
+    Rails.logger.info("[PrintStartHolds] job ##{@job.id} was claimed while being paused; continuing it")
+    ClaimHoldReleaseJob.perform_later(@job.id)
   end
 
   def claim_hold?

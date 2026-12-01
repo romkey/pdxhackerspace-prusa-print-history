@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.6] - 2026-12-01
+
 ### Fixed
 
 - Claiming a print in the few seconds after it started, before the app had paused it, no longer leaves it paused

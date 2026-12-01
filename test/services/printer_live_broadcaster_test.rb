@@ -3,6 +3,14 @@ require 'test_helper'
 class PrinterLiveBroadcasterTest < ActionView::TestCase
   include ApplicationHelper
 
+  test 'a broadcast tells open dashboards to refresh' do
+    streams = capture_turbo_stream_broadcasts(PrinterLiveBroadcaster::DASHBOARD_STREAM) do
+      PrinterLiveBroadcaster.broadcast(printers(:prusa_xl))
+    end
+
+    assert_equal ['refresh'], streams.pluck('action')
+  end
+
   test 'live panel uses relative active storage paths without example.com host' do
     job = jobs(:active_xl)
     job.preview_image.attach(

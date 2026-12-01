@@ -19,6 +19,15 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select 'h1', count: 0
   end
 
+  test 'the dashboard subscribes to live refreshes and morphs them in' do
+    get root_path, headers: external_request_headers
+
+    assert_select 'turbo-cable-stream-source', count: 1
+    assert_select 'meta[name="turbo-refresh-method"][content="morph"]'
+    assert_select 'meta[name="turbo-refresh-scroll"][content="preserve"]'
+    assert_select '.dashboard-page[data-controller~="auto-refresh"]'
+  end
+
   test 'the service log link is hidden from visitors outside the shop network' do
     get root_path, headers: external_request_headers
 

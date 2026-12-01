@@ -1,4 +1,6 @@
 class PrinterLiveBroadcaster
+  DASHBOARD_STREAM = :dashboard
+
   def self.broadcast(printer)
     AppUrl.with_url_options do
       broadcast_with_urls(printer)
@@ -22,6 +24,9 @@ class PrinterLiveBroadcaster
       partial: 'printers/prusalink_status_dot',
       locals: { printer: printer }
     )
+
+    # The dashboard differs per viewer, so it gets a refresh signal rather than rendered HTML.
+    Turbo::StreamsChannel.broadcast_refresh_to(DASHBOARD_STREAM)
   end
 
   private_class_method :broadcast_with_urls

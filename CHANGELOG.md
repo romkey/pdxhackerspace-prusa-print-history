@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The dashboard now updates itself; you no longer have to reload it. It refreshes whenever a printer is polled and, as a fallback, every 30
+  seconds, keeping your filters and scroll position. It holds off while you're typing in a field or have a menu
+  or dialog open, and while the tab is in the background.
+
 ## [0.25.6] - 2026-12-01
 
 ### Fixed

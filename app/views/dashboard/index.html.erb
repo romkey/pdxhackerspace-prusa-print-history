@@ -1,4 +1,11 @@
-<div class="container py-4 dashboard-page">
+<%= turbo_refreshes_with method: :morph, scroll: :preserve %>
+<%# Every printer poll broadcasts a refresh here; each viewer re-fetches its own page, so filters
+    and per-viewer visibility (filenames, claim buttons) stay correct. The controller is the
+    periodic fallback. %>
+<%= turbo_stream_from PrinterLiveBroadcaster::DASHBOARD_STREAM %>
+<div class="container py-4 dashboard-page"
+     data-controller="auto-refresh"
+     data-auto-refresh-interval-value="30">
   <div class="text-center mb-4">
     <div class="dashboard-title mb-1"><%= dashboard_heading %></div>
     <div class="dashboard-clock text-secondary"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.25.7] - 2026-11-30
+
 ### Fixed
 
 - The dashboard now updates itself; you no longer have to reload it. It refreshes whenever a printer is polled and, as a fallback, every 30

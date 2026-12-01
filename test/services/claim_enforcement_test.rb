@@ -107,4 +107,16 @@ class ClaimEnforcementTest < ActiveJob::TestCase
     assert_empty client.calls
     assert_predicate @job.reload, :claim_held?
   end
+
+  test 'a second release for the same claim does nothing' do
+    @job.update!(status: 'paused', claim_hold_at: 1.minute.ago, owner: users(:viewer))
+    client = FakeClient.new('PAUSED')
+
+    assert ClaimEnforcement.release!(Job.find(@job.id), client:)
+    assert_not ClaimEnforcement.release!(Job.find(@job.id), client:)
+
+    assert_equal [[:resume, 5]], client.calls
+    assert_equal 1, @job.events.where(reason: 'claim_continued').count
+    assert_equal 'printing', @job.reload.status
+  end
 end

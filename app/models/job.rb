@@ -122,8 +122,13 @@ class Job < ApplicationRecord
 
   private
 
+  # Also on any active print on a claim-enforcing printer: a poll may be pausing it right now
+  # with an in-memory copy that predates the claim. ClaimEnforcement re-reads the job and does
+  # nothing if it isn't held.
   def claimed_while_held?
-    saved_change_to_owner_id? && owner_id.present? && (claim_held? || paused_for_claim?)
+    return false unless saved_change_to_owner_id? && owner_id.present?
+
+    claim_held? || paused_for_claim? || (active? && printer.enforces_claims?)
   end
 
   def release_claim_hold

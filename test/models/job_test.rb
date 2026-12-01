@@ -150,6 +150,16 @@ class JobTest < ActiveSupport::TestCase
     end
   end
 
+  test 'claiming a running print on a claim-enforcing printer queues a release check' do
+    Setting.enforce_claims = true
+    job = jobs(:active_xl)
+    job.update!(owner: nil, status: 'printing', claim_hold_at: nil, claim_pause_count: 0)
+
+    assert_enqueued_with(job: ClaimHoldReleaseJob, args: [job.id]) do
+      job.update!(owner: users(:viewer))
+    end
+  end
+
   test 'claiming a print that is not held does not queue a release' do
     job = jobs(:active_xl)
     job.update!(owner: nil)

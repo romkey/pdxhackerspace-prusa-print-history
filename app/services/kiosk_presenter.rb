@@ -9,24 +9,54 @@ class KioskPresenter
     'paused' => 'Paused',
     'attention' => 'Needs attention',
     'error' => 'Error',
+    'claim' => 'Waiting for a claim',
     'offline' => 'Offline',
     'out-of-service' => 'Out of service'
   }.freeze
   STATE_FOR_STATUS = { 'printing' => 'busy', 'paused' => 'paused', 'attention' => 'attention',
                        'error' => 'error' }.freeze
 
-  Tile = Struct.new(:printer, :job, keyword_init: true) do
+  # Small print, not meant to be read from across the room.
+  FEATURE_LABELS = { ventilation: 'Ventilated', hardened_nozzle: 'Hardened nozzle', high_flow: 'High flow' }.freeze
+
+  Tile = Struct.new(:printer, :job, :outage_reason, keyword_init: true) do
     def state
       return 'out-of-service' if printer.out_of_service?
       return 'offline' if printer.prusalink_connection_status == :unreachable
+      return 'claim' if job&.awaiting_claim?
 
       KioskPresenter::STATE_FOR_STATUS.fetch(printer.display_status, 'available')
     end
 
     def state_label
-      return 'Waiting for a claim' if job&.awaiting_claim?
-
       KioskPresenter::STATE_LABELS.fetch(state)
+    end
+
+    # A running print nobody has claimed yet.
+    def unclaimed?
+      active? && job.owner_id.nil?
+    end
+
+    # Claims are enforced here, so an unclaimed print will be (or already is) paused until
+    # someone claims it: the tile should be hard to miss.
+    def claim_enforced?
+      unclaimed? && printer.enforces_claims?
+    end
+
+    def claim_note
+      return nil unless unclaimed?
+      return 'Claim it in the app to resume' if state == 'claim'
+      return 'Unclaimed · claim it or it will pause' if claim_enforced?
+
+      'Unclaimed'
+    end
+
+    def features
+      keys = []
+      keys << :ventilation if printer.ventilation?
+      keys << :hardened_nozzle if printer.hardened_nozzle?
+      keys << :high_flow if heads.any?(&:high_flow?)
+      keys.map { |key| KioskPresenter::FEATURE_LABELS.fetch(key) }
     end
 
     # Out-of-service and offline printers may still have a stale active job row; only a
@@ -80,7 +110,9 @@ class KioskPresenter
   end
 
   def tiles
-    @tiles ||= @printers.map { |printer| Tile.new(printer: printer, job: active_jobs[printer.id]) }
+    @tiles ||= @printers.map do |printer|
+      Tile.new(printer: printer, job: active_jobs[printer.id], outage_reason: outage_reasons[printer.id])
+    end
   end
 
   # Two columns; the rows split the screen height evenly so the whole fleet fits without
@@ -90,6 +122,14 @@ class KioskPresenter
   end
 
   private
+
+  # The reason given when each out-of-service printer was taken out of service.
+  def outage_reasons
+    @outage_reasons ||= @printers.select(&:out_of_service?).to_h do |printer|
+      entry = printer.service_entries.where(kind: 'out_of_service').recent.first
+      [printer.id, entry&.summary]
+    end
+  end
 
   def active_jobs
     @active_jobs ||= Job.active

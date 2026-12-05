@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-05
+
+### Changed
+
+- Each condition on the `/kiosk` board now has its own color: green when available, white while printing, blue
+  when paused, orange when it needs attention, red on an error, magenta when it's waiting for a claim, yellow
+  when out of service, and gray when offline. An out-of-service printer shows the reason it was taken out.
+- Kiosk tiles flag prints nobody has claimed. On a printer that enforces claims, an unclaimed print gets a
+  flashing magenta border, and a print paused for a claim turns magenta and says "Claim me".
+- Kiosk tiles note, in small print, whether a printer is ventilated or has a hardened or high-flow nozzle.
+
 ## [0.26.1] - 2026-12-04
 
 ### Fixed

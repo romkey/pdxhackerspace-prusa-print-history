@@ -51,6 +51,51 @@ class KioskPresenterTest < ActiveSupport::TestCase
     assert_equal 'out-of-service', tile_for(printers(:prusa_xl)).state
   end
 
+  test 'an out of service printer gives the reason it was taken out' do
+    PrinterServiceLog.take_out_of_service!(printer: printers(:prusa_xl), user: users(:viewer),
+                                           reason: 'Bed heater fault')
+    tile = tile_for(printers(:prusa_xl))
+
+    assert_equal 'out-of-service', tile.state
+    assert_equal 'Bed heater fault', tile.outage_reason
+    assert_nil tile_for(printers(:prusa_mini)).outage_reason
+  end
+
+  test 'an unclaimed print is noted, and stands out where claims are enforced' do
+    jobs(:active_xl).update!(owner: nil)
+    tile = tile_for(printers(:prusa_xl))
+
+    assert tile.unclaimed?
+    assert_not tile.claim_enforced?
+    assert_equal 'Unclaimed', tile.claim_note
+
+    Setting.enforce_claims = true
+    tile = tile_for(printers(:prusa_xl))
+
+    assert tile.claim_enforced?
+    assert_match(/will pause/, tile.claim_note)
+  end
+
+  test 'a print paused for a claim gets the claim state' do
+    jobs(:active_xl).update!(owner: nil, status: 'paused', claim_hold_at: 1.minute.ago)
+    tile = tile_for(printers(:prusa_xl))
+
+    assert_equal 'claim', tile.state
+    assert_equal 'Waiting for a claim', tile.state_label
+    assert tile.active?
+  end
+
+  test 'a claimed print has no claim note' do
+    assert_nil tile_for(printers(:prusa_xl)).claim_note
+  end
+
+  test 'hardware features are listed' do
+    printers(:prusa_xl).update!(ventilation: true, hardened_nozzle: true)
+
+    assert_equal ['Ventilated', 'Hardened nozzle', 'High flow'], tile_for(printers(:prusa_xl)).features
+    assert_empty tile_for(printers(:prusa_mini)).features
+  end
+
   test 'a private print never shows its filename' do
     jobs(:active_xl).update!(private: true)
 

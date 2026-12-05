@@ -22,7 +22,11 @@
   --kiosk-green: #15803d;
   --kiosk-white: #f4f4f5;
   --kiosk-amber: #f59e0b;
+  --kiosk-yellow: #facc15;
+  --kiosk-orange: #f97316;
+  --kiosk-blue: #2563eb;
   --kiosk-red: #dc2626;
+  --kiosk-magenta: #c026d3;
   --kiosk-gray: #27272a;
 
   display: flex;
@@ -137,33 +141,99 @@
   border: 0.5vh solid transparent;
   line-height: 1.1;
 
+  // One color per condition, so the state reads from across the room before any text does.
   &--available { background: var(--kiosk-green); color: #fff; }
   &--busy { background: var(--kiosk-white); color: #09090b; }
-  &--paused,
-  &--attention { background: var(--kiosk-amber); color: #09090b; }
+  &--paused { background: var(--kiosk-blue); color: #fff; }
+  &--attention { background: var(--kiosk-orange); color: #09090b; }
   &--error { background: var(--kiosk-red); color: #fff; animation: kiosk-pulse 2s ease-in-out infinite; }
-  &--offline,
-  &--out-of-service { background: var(--kiosk-gray); color: #a1a1aa; border-color: #3f3f46; }
+  &--claim { background: var(--kiosk-magenta); color: #fff; animation: kiosk-pulse 1.2s ease-in-out infinite; }
+  &--out-of-service { background: var(--kiosk-yellow); color: #09090b; }
+  &--offline { background: var(--kiosk-gray); color: #a1a1aa; border-color: #3f3f46; }
+
+  // An unclaimed print on a printer that enforces claims will be paused soon: ring it in
+  // magenta whatever its state color.
+  &--claim-enforced:not(.kiosk-tile--claim) {
+    border-width: 0.9vh;
+    animation: kiosk-claim-ring 1.2s ease-in-out infinite;
+  }
 }
 
 @keyframes kiosk-pulse {
   50% { border-color: #fff; }
 }
 
+@keyframes kiosk-claim-ring {
+  0%, 100% { border-color: var(--kiosk-magenta); }
+  50% { border-color: transparent; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .kiosk-tile--error { animation: none; border-color: #fff; }
+  .kiosk-tile--error,
+  .kiosk-tile--claim { animation: none; border-color: #fff; }
+  .kiosk-tile--claim-enforced:not(.kiosk-tile--claim) { animation: none; border-color: var(--kiosk-magenta); }
 }
 
 .kiosk-tile-info {
   min-width: 0;
 }
 
+.kiosk-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6vw;
+  min-width: 0;
+}
+
 .kiosk-tile-name {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: var(--kiosk-name);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+// Hardware notes (ventilation, hardened or high-flow nozzle): for someone standing at the
+// printer, not for reading across the room.
+.kiosk-tile-feature {
+  flex: none;
+  font-size: max(1.4vh, 12px);
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.35vh 0.5vw;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.kiosk-tile-reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--kiosk-detail);
+  margin-top: 0.3vh;
+  white-space: normal;
+}
+
+.kiosk-tile-claim {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 0.4vh;
+  padding: 0.2vh 0.6vw;
+  border-radius: 0.6vh;
+  font-size: var(--kiosk-detail);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--kiosk-magenta);
+  color: #fff;
+
+  .kiosk-tile--claim & { background: #fff; color: var(--kiosk-magenta); }
 }
 
 .kiosk-tile-status {
@@ -195,6 +265,12 @@
   line-height: 1;
   letter-spacing: -0.02em;
   text-align: right;
+}
+
+.kiosk-tile-callout {
+  font-size: calc(var(--kiosk-time) * 0.6);
+  font-weight: 800;
+  line-height: 1;
 }
 
 .kiosk-tile-time-label {

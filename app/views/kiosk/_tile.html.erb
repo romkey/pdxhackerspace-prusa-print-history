@@ -3,25 +3,39 @@
 <%# data-kiosk-server-now lets the page correct for a Pi whose clock has drifted; it is read
     and removed each time a tile arrives. %>
 <section id="<%= dom_id(printer, :kiosk) %>"
-         class="kiosk-tile kiosk-tile--<%= tile.state %>"
+         class="kiosk-tile kiosk-tile--<%= tile.state %><%= ' kiosk-tile--claim-enforced' if tile.claim_enforced? %>"
          data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>">
   <div class="kiosk-tile-info">
-    <div class="kiosk-tile-name"><%= printer.name %></div>
+    <div class="kiosk-tile-head">
+      <div class="kiosk-tile-name"><%= printer.name %></div>
+      <% tile.features.each do |feature| %>
+        <span class="kiosk-tile-feature"><%= feature %></span>
+      <% end %>
+    </div>
     <div class="kiosk-tile-status">
       <%= tile.state_label %><% if tile.progress_percent %><span class="num"> · <%= tile.progress_percent %>%</span><% end %>
     </div>
+    <% if tile.state == 'out-of-service' && tile.outage_reason.present? %>
+      <div class="kiosk-tile-reason"><%= tile.outage_reason %></div>
+    <% end %>
+    <% if tile.claim_note %>
+      <div class="kiosk-tile-claim"><%= tile.claim_note %></div>
+    <% end %>
     <% if tile.active? %>
       <% if tile.filename %>
         <div class="kiosk-tile-detail"><%= tile.filename %></div>
       <% end %>
-      <% if tile.filament_label %>
+      <%# A tile has room for one line under a claim note, and the file says more. %>
+      <% if tile.filament_label && tile.claim_note.nil? %>
         <div class="kiosk-tile-detail kiosk-tile-detail--muted"><%= tile.filament_label %></div>
       <% end %>
     <% end %>
   </div>
 
   <div class="kiosk-tile-main">
-    <% if tile.active? %>
+    <% if tile.state == 'claim' %>
+      <div class="kiosk-tile-callout">Claim me</div>
+    <% elsif tile.active? %>
       <% if (seconds = tile.seconds_left) %>
         <div class="kiosk-tile-time num"
              data-kiosk-finish-at="<%= kiosk_epoch_ms(tile.job.estimated_finish_at) %>"><%= kiosk_time_left(seconds) %></div>

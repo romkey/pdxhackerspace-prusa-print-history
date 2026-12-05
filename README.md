@@ -209,6 +209,12 @@ screen height, so ten printers need no scrolling. Point the Pi at it, e.g.:
 chromium-browser --kiosk --noerrdialogs --disable-infobars --incognito https://printers.example/kiosk
 ```
 
+Each tile is colored by state: green for available, white for printing, blue for paused, orange
+for needs attention, red for an error, magenta for waiting for a claim, yellow for out of service
+(with the reason given), and gray for offline. Unclaimed prints are flagged, and on printers that
+enforce claims they get a flashing magenta border. Small chips note ventilation and hardened or
+high-flow nozzles.
+
 Tiles update over the Turbo Stream websocket each time a printer is polled. The page also
 re-fetches the whole board every minute and right after the websocket reconnects, and it
 reloads itself only after confirming the server is answering: when a new version is deployed,

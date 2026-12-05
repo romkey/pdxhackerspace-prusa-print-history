@@ -33,6 +33,34 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'an out of service printer is yellow and says why' do
+    PrinterServiceLog.take_out_of_service!(printer: printers(:prusa_xl), user: users(:viewer), reason: 'Nozzle clog')
+
+    get kiosk_path
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_xl), :kiosk)}.kiosk-tile--out-of-service" do
+      assert_select '.kiosk-tile-reason', text: 'Nozzle clog'
+    end
+  end
+
+  test 'a print waiting for a claim calls for one' do
+    jobs(:active_xl).update!(owner: nil, status: 'paused', claim_hold_at: 1.minute.ago)
+
+    get kiosk_path
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_xl), :kiosk)}.kiosk-tile--claim" do
+      assert_select '.kiosk-tile-callout', text: 'Claim me'
+      assert_select '.kiosk-tile-claim'
+    end
+  end
+
+  test 'features show as small chips' do
+    get kiosk_path
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_xl), :kiosk)} .kiosk-tile-feature",
+                  text: 'High flow'
+  end
+
   test 'an idle printer shows its filament and nozzle' do
     get kiosk_path
 

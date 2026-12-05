@@ -1,5 +1,6 @@
 class PrinterLiveBroadcaster
   DASHBOARD_STREAM = :dashboard
+  KIOSK_STREAM = :kiosk
 
   def self.broadcast(printer)
     AppUrl.with_url_options do
@@ -27,7 +28,20 @@ class PrinterLiveBroadcaster
 
     # The dashboard differs per viewer, so it gets a refresh signal rather than rendered HTML.
     Turbo::StreamsChannel.broadcast_refresh_to(DASHBOARD_STREAM)
+
+    broadcast_kiosk_tile(printer)
   end
 
-  private_class_method :broadcast_with_urls
+  # The kiosk renders the same for everyone, so it gets the tile's HTML directly; a
+  # refresh would make every wall display re-fetch the whole board each poll.
+  def self.broadcast_kiosk_tile(printer)
+    Turbo::StreamsChannel.broadcast_replace_to(
+      KIOSK_STREAM,
+      target: ActionView::RecordIdentifier.dom_id(printer, :kiosk),
+      partial: 'kiosk/tile',
+      locals: { tile: KioskPresenter.for_printer(printer) }
+    )
+  end
+
+  private_class_method :broadcast_with_urls, :broadcast_kiosk_tile
 end

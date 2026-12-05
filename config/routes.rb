@@ -9,6 +9,9 @@ Rails.application.routes.draw do
 
   get 'ar', to: 'ar#show', as: :ar
 
+  get 'kiosk', to: 'kiosk#show', as: :kiosk
+  get 'kiosk/board', to: 'kiosk#board', as: :kiosk_board
+
   get 'printers.json', to: 'status#printers'
   get 'jobs.json', to: 'status#jobs'
   get 'events.json', to: 'status#events'

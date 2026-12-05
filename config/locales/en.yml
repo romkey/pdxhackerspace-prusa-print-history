@@ -33,6 +33,8 @@ en:
     formats:
       precise: "%Y-%m-%d %H:%M:%S %Z"
       dashboard_clock: "%H:%M:%S %A %Y-%m-%d"
+      kiosk_clock: "%H:%M:%S"
+      kiosk_date: "%A, %b %-d"
       time_only: "%-l:%M %p"
       month_day: "%b %-d"
       month_day_year: "%b %-d, %Y"

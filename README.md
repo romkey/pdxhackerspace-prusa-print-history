@@ -17,7 +17,7 @@ repairs, and serves it all behind a viewer-aware UI:
 | Tier                    | Access                                                                 |
 |-------------------------|------------------------------------------------------------------------|
 | Anonymous (off internal networks) | Public printer dashboard at `/` only.                                |
-| Anonymous (on `INTERNAL_NETWORKS`) | Dashboard, jobs, printers, and the service log; can clear prints and report a problem. |
+| Anonymous (on `INTERNAL_NETWORKS`) | Dashboard, the `/kiosk` wall display, jobs, printers, and the service log; can clear prints and report a problem. |
 | Logged-in non-admin     | All of the above, plus claim/release a job, a "My prints" filter, log a repair, and mark a printer out of service. |
 | Admin                   | All of the above, plus add/edit/delete printers, app settings, Sidekiq.|
 
@@ -197,6 +197,26 @@ Both **Enforce claims** and **Enforce filament types** can also be turned off fo
 printer on its edit page (each is on by default). A setting applies to a printer only while the
 global setting is on and the printer's own box is checked. The dashboard and printer pages mark
 the printers where each applies ("Claim required", "Filament checked").
+
+## Kiosk wall display
+
+`/kiosk` is a full-screen board for a monitor in the shop, typically a Raspberry Pi running
+Chromium in kiosk mode on the internal network (visitors from elsewhere must sign in). It is
+laid out for 1920×1080 and fits every printer on one screen in two columns, sizing tiles from the
+screen height, so ten printers need no scrolling. Point the Pi at it, e.g.:
+
+```bash
+chromium-browser --kiosk --noerrdialogs --disable-infobars --incognito https://printers.example/kiosk
+```
+
+Tiles update over the Turbo Stream websocket each time a printer is polled. The page also
+re-fetches the whole board every minute and right after the websocket reconnects, and it
+reloads itself only after confirming the server is answering: when a new version is deployed,
+when the websocket stays down while plain HTTP works, and every 12 hours. It never needs a
+keyboard. If no update arrives for three minutes the board fades and the top bar shows when it
+last updated. The one thing it can't recover from is the very first page load failing (for
+example, the Pi booting before the server is up), so start Chromium after the network is up or
+wrap it in a retry.
 
 ## Filament types
 

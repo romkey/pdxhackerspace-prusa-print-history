@@ -17,6 +17,7 @@ class JobEvent < ApplicationRecord
     'filament_hold' => 'Paused: filament not allowed on this printer',
     'claim_and_filament_hold' => 'Paused: filament not allowed on this printer, and waiting for a claim',
     'claim_continued' => 'Claimed: print continued',
+    'claim_continue_failed' => "Claimed, but the printer didn't continue",
     'filament_continued' => 'Continued at the printer despite the filament hold',
     'claim_cancelled' => 'Cancelled: nobody claimed it'
   }.freeze

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Claiming a print that was paused for a claim now keeps trying to continue it until the printer is printing again.
+  Before, a single failed try left the print paused for good. That happened most often on Bambu printers, which can
+  take a while to finish pausing and refuse to resume until they have. The app now asks again every minute or two,
+  up to five times. If the printer still won't continue, the print's timeline says "Claimed, but the printer didn't
+  continue" and why, so you know to resume it at the printer.
+
 ## [0.27.0] - 2026-12-05
 
 ### Changed

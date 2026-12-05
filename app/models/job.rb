@@ -87,6 +87,12 @@ class Job < ApplicationRecord
     filament_hold_at.present?
   end
 
+  # Claimed while held, and the printer not yet seen printing again: the poller keeps asking
+  # it to continue (ClaimEnforcement).
+  def claim_continue_pending?
+    claim_continue_at.present?
+  end
+
   # Paused by PrintStartHolds and not resumed since.
   def held?
     claim_held? || filament_held?

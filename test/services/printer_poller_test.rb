@@ -695,6 +695,55 @@ class PrinterPollerTest < ActiveJob::TestCase
     assert_not job.reload.held?
   end
 
+  test 'asks again to continue a claimed print the printer still reports paused' do
+    Setting.enforce_claims = true
+    job = @printer.jobs.create!(filename: 'mine.gcode', status: 'paused', prusalink_job_id: 'pl-910',
+                                started_at: 5.minutes.ago, owner: users(:viewer),
+                                claim_continue_at: 2.minutes.ago, claim_continue_attempts: 1)
+    job.events.create!(event_type: 'paused', from_status: 'printing', to_status: 'paused', occurred_at: 2.minutes.ago)
+    payloads = {
+      status: { 'printer' => { 'state' => 'PAUSED' } },
+      job: { 'id' => 'pl-910', 'state' => 'PAUSED', 'file' => { 'display_name' => 'mine.gcode' } }
+    }
+
+    assert_enqueued_with(job: ClaimHoldReleaseJob, args: [job.id]) do
+      PrinterPoller.new(@printer, prusalink: stub_prusalink(payloads), home_assistant: stub_home_assistant).poll!
+    end
+  end
+
+  test 'does not ask again while a continue was only just sent' do
+    Setting.enforce_claims = true
+    job = @printer.jobs.create!(filename: 'mine.gcode', status: 'paused', prusalink_job_id: 'pl-911',
+                                started_at: 5.minutes.ago, owner: users(:viewer),
+                                claim_continue_at: 10.seconds.ago, claim_continue_attempts: 1)
+    job.events.create!(event_type: 'paused', from_status: 'printing', to_status: 'paused', occurred_at: 2.minutes.ago)
+    payloads = {
+      status: { 'printer' => { 'state' => 'PAUSED' } },
+      job: { 'id' => 'pl-911', 'state' => 'PAUSED', 'file' => { 'display_name' => 'mine.gcode' } }
+    }
+
+    assert_no_enqueued_jobs(only: ClaimHoldReleaseJob) do
+      PrinterPoller.new(@printer, prusalink: stub_prusalink(payloads), home_assistant: stub_home_assistant).poll!
+    end
+  end
+
+  test 'a claimed print seen printing after the continue settles is no longer pending' do
+    Setting.enforce_claims = true
+    job = @printer.jobs.create!(filename: 'mine.gcode', status: 'printing', prusalink_job_id: 'pl-912',
+                                started_at: 5.minutes.ago, owner: users(:viewer),
+                                claim_continue_at: 2.minutes.ago, claim_continue_attempts: 2)
+    job.events.create!(event_type: 'resumed', from_status: 'paused', to_status: 'printing', occurred_at: 2.minutes.ago)
+    payloads = {
+      status: { 'printer' => { 'state' => 'PRINTING' } },
+      job: { 'id' => 'pl-912', 'state' => 'PRINTING', 'file' => { 'display_name' => 'mine.gcode' } }
+    }
+
+    PrinterPoller.new(@printer, prusalink: stub_prusalink(payloads), home_assistant: stub_home_assistant).poll!
+
+    assert_not job.reload.claim_continue_pending?
+    assert_equal 0, job.claim_continue_attempts
+  end
+
   private
 
   def without_environment_columns(&)

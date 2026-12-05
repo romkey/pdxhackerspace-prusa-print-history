@@ -398,21 +398,40 @@ class PrinterPoller
   # can't let a resume slip through or leave the flags stuck.
   def apply_print_holds(job, event, status_payload)
     return PrintStartHolds.apply!(job, client: @client) if event&.event_type == 'started'
+    return retry_claim_continue(job) if claim_continue_due?(job, status_payload)
     return unless raw_state(status_payload) == 'PRINTING' && hold_settled?(job)
-    # A failed pause leaves the hold in place; the next poll tries again.
+
+    apply_running_holds(job)
+  end
+
+  # Really running: a failed pause leaves the hold in place, so the next poll tries again.
+  def apply_running_holds(job)
     return PrintStartHolds.reapply_claim!(job, client: @client) if PrintStartHolds.claim_required?(job)
 
-    clear_print_holds!(job) if job.held?
+    clear_print_holds!(job) if job.held? || job.claim_continue_pending?
+  end
+
+  # Claimed, and the printer still stopped well after the app asked it to continue: the
+  # resume was refused (a Bambu still finishing the pause) or didn't take, so ask again.
+  def claim_continue_due?(job, status_payload)
+    job.claim_continue_pending? && job.owner_id.present? &&
+      %w[PAUSED ATTENTION].include?(raw_state(status_payload)) && hold_settled?(job)
+  end
+
+  def retry_claim_continue(job)
+    Rails.logger.info("[PrinterPoller] job ##{job.id} is claimed but still stopped; asking to continue again")
+    ClaimHoldReleaseJob.perform_later(job.id)
   end
 
   # Not held, or held long enough ago that PRINTING means it really is running again.
   def hold_settled?(job)
-    held_at = [job.claim_hold_at, job.filament_hold_at].compact.max
+    held_at = [job.claim_hold_at, job.filament_hold_at, job.claim_continue_at].compact.max
     held_at.nil? || held_at <= HOLD_SETTLE_TIME.ago
   end
 
   def clear_print_holds!(job)
-    job.update!(claim_hold_at: nil, filament_hold_at: nil, filament_hold_reason: nil)
+    job.update!(claim_hold_at: nil, filament_hold_at: nil, filament_hold_reason: nil,
+                claim_continue_at: nil, claim_continue_attempts: 0)
   end
 
   def raw_state(status_payload)

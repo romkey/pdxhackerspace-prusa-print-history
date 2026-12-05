@@ -12,6 +12,7 @@ module EventsHelper
     'filament_hold' => 'danger',
     'claim_and_filament_hold' => 'danger',
     'claim_continued' => 'success',
+    'claim_continue_failed' => 'danger',
     'filament_continued' => 'warning',
     'claim_cancelled' => 'danger'
   }.freeze

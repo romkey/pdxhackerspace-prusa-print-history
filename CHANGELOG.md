@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-05
+
 ### Fixed
 
 - Claiming a print that was paused for a claim now keeps trying to continue it until the printer is printing again.

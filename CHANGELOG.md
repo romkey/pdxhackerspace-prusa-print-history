@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-04
+
 ### Added
 
 - A wall-display board at `/kiosk`, for a monitor on the shop network (sized for a 1080p screen). It shows the

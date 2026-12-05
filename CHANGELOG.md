@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-04
+
+### Fixed
+
+- Live updates now work however you reach the app. The kiosk showed "Reconnecting…" forever, and the dashboard
+  quietly fell back to refreshing every 30 seconds, when the browser reached the app at an address other than
+  `APP_HOST` (such as an internal hostname or IP) or over https while `APP_PROTOCOL` was `http`.
+
 ## [0.26.0] - 2026-12-04
 
 ### Added

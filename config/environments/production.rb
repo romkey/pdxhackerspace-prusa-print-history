@@ -53,7 +53,11 @@ Rails.application.configure do
   config.default_url_options = { host: app_host, protocol: app_protocol }
   config.active_storage.default_url_options = { host: app_host, protocol: app_protocol }
 
-  config.action_cable.url = "#{app_protocol}://#{app_host}/cable"
+  # No config.action_cable.url: browsers open the websocket at /cable on whatever host and
+  # scheme served the page (ws:// or wss://). Pinning it to APP_HOST broke live updates for
+  # anyone reaching the app another way, such as a kiosk on an internal hostname or https
+  # with APP_PROTOCOL=http. Same-origin sockets pass the origin check by default
+  # (allow_same_origin_as_host); APP_HOST is allowed too.
   config.action_cable.allowed_request_origins = [
     %r{\Ahttps?://#{Regexp.escape(app_host)}(:\d+)?\z}
   ]

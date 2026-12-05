@@ -1,8 +1,7 @@
-# Continues a print that claim enforcement paused, once it has been claimed.
+# Continues a print that claim enforcement paused, once it has been claimed. Failures aren't
+# retried here: the poller asks again while the printer is still stopped (ClaimEnforcement).
 class ClaimHoldReleaseJob < ApplicationJob
   queue_as :default
-
-  retry_on PrinterConnection::Error, wait: 30.seconds, attempts: 10
 
   def perform(job_id)
     job = Job.find_by(id: job_id)

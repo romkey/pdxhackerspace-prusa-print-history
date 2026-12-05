@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" class="kiosk-html">
+  <head>
+    <meta charset="utf-8">
+    <title><%= content_for(:title) || "#{app_name} kiosk" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <%# Don't let Turbo Drive cache or preview this page; it is only ever live. %>
+    <meta name="turbo-cache-control" content="no-cache">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= action_cable_meta_tag %>
+
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+
+    <%= stylesheet_link_tag :app %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="kiosk-body">
+    <%= yield %>
+  </body>
+</html>

@@ -11,6 +11,17 @@ class PrinterLiveBroadcasterTest < ActionView::TestCase
     assert_equal ['refresh'], streams.pluck('action')
   end
 
+  test 'a broadcast replaces the printer tile on open kiosks' do
+    printer = printers(:prusa_xl)
+    streams = capture_turbo_stream_broadcasts(PrinterLiveBroadcaster::KIOSK_STREAM) do
+      PrinterLiveBroadcaster.broadcast(printer)
+    end
+
+    assert_equal ['replace'], streams.pluck('action')
+    assert_equal [dom_id(printer, :kiosk)], streams.pluck('target')
+    assert_includes streams.first.to_html, 'kiosk-tile--busy'
+  end
+
   test 'live panel uses relative active storage paths without example.com host' do
     job = jobs(:active_xl)
     job.preview_image.attach(

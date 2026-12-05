@@ -1,0 +1,23 @@
+<%# The stream source sits outside #kiosk_board so replacing the board never drops the
+    subscription. kiosk_controller watches its `connected` attribute. %>
+<div class="kiosk"
+     data-controller="kiosk"
+     data-kiosk-board-url-value="<%= kiosk_board_path %>"
+     data-kiosk-version-value="<%= app_version %>"
+     data-kiosk-time-zone-value="<%= Time.zone.tzinfo.name %>">
+  <%= turbo_stream_from PrinterLiveBroadcaster::KIOSK_STREAM, data: { kiosk_target: 'stream' } %>
+
+  <header class="kiosk-bar">
+    <div class="kiosk-bar-title"><%= dashboard_heading %></div>
+    <div class="kiosk-bar-link" data-kiosk-target="link" data-state="live">
+      <span class="kiosk-link-dot"></span>
+      <span data-kiosk-target="linkLabel">Live</span>
+    </div>
+    <div class="kiosk-bar-time">
+      <span class="kiosk-bar-date" data-kiosk-target="date"><%= l(Time.current, format: :kiosk_date) %></span>
+      <time class="kiosk-bar-clock num" data-kiosk-target="clock"><%= l(Time.current, format: :kiosk_clock) %></time>
+    </div>
+  </header>
+
+  <%= render 'kiosk/board', presenter: @presenter %>
+</div>

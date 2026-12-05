@@ -1,0 +1,11 @@
+<% presenter = local_assigns.fetch(:presenter) %>
+<main id="kiosk_board" class="kiosk-board" style="--kiosk-rows: <%= presenter.rows %>"
+      data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>">
+  <% if presenter.tiles.any? %>
+    <% presenter.tiles.each do |tile| %>
+      <%= render 'kiosk/tile', tile: tile %>
+    <% end %>
+  <% else %>
+    <div class="kiosk-empty">No printers configured yet.</div>
+  <% end %>
+</main>

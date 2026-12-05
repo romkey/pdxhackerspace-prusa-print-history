@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A wall-display board at `/kiosk`, for a monitor on the shop network (sized for a 1080p screen). It shows the
+  time and every printer in two columns, with no scrolling for up to ten printers. Each printer's tile is
+  colored by state: green when it's available, white while it's printing, amber when it's paused or needs
+  attention, red on an error, and gray when it's offline or out of service. A printing printer shows the time
+  left in large type that counts down live, plus the file and filament; an idle one shows its filament and
+  nozzle size. The board updates itself as printers are polled and recovers on its own from network drops,
+  server restarts, and new releases. If it can't get updates for a few minutes it fades out and says so, rather
+  than showing old times as if they were current. Private prints never show their filename there.
+
 ## [0.25.7] - 2026-11-30
 
 ### Fixed

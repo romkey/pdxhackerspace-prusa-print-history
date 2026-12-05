@@ -1,0 +1,43 @@
+<% tile = local_assigns.fetch(:tile) %>
+<% printer = tile.printer %>
+<%# data-kiosk-server-now lets the page correct for a Pi whose clock has drifted; it is read
+    and removed each time a tile arrives. %>
+<section id="<%= dom_id(printer, :kiosk) %>"
+         class="kiosk-tile kiosk-tile--<%= tile.state %>"
+         data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>">
+  <div class="kiosk-tile-info">
+    <div class="kiosk-tile-name"><%= printer.name %></div>
+    <div class="kiosk-tile-status">
+      <%= tile.state_label %><% if tile.progress_percent %><span class="num"> · <%= tile.progress_percent %>%</span><% end %>
+    </div>
+    <% if tile.active? %>
+      <% if tile.filename %>
+        <div class="kiosk-tile-detail"><%= tile.filename %></div>
+      <% end %>
+      <% if tile.filament_label %>
+        <div class="kiosk-tile-detail kiosk-tile-detail--muted"><%= tile.filament_label %></div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="kiosk-tile-main">
+    <% if tile.active? %>
+      <% if (seconds = tile.seconds_left) %>
+        <div class="kiosk-tile-time num"
+             data-kiosk-finish-at="<%= kiosk_epoch_ms(tile.job.estimated_finish_at) %>"><%= kiosk_time_left(seconds) %></div>
+        <div class="kiosk-tile-time-label">left</div>
+      <% elsif tile.progress_percent %>
+        <div class="kiosk-tile-time num"><%= tile.progress_percent %>%</div>
+      <% end %>
+    <% elsif %w[offline out-of-service].exclude?(tile.state) %>
+      <div class="kiosk-tile-filament"><%= tile.filament_label || 'No filament' %></div>
+      <% if tile.nozzle_label %>
+        <div class="kiosk-tile-nozzle num"><%= tile.nozzle_label %> nozzle</div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if tile.progress_percent %>
+    <div class="kiosk-tile-progress" style="width: <%= tile.progress_percent %>%"></div>
+  <% end %>
+</section>

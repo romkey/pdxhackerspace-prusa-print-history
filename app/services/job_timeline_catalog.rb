@@ -44,6 +44,7 @@ module JobTimelineCatalog
     'filament_hold' => 'job-timeline__mark--danger',
     'claim_and_filament_hold' => 'job-timeline__mark--danger',
     'claim_continued' => 'job-timeline__mark--success',
+    'claim_continue_failed' => 'job-timeline__mark--danger',
     'filament_continued' => 'job-timeline__mark--warning',
     'claim_cancelled' => 'job-timeline__mark--danger'
   }.freeze
@@ -61,6 +62,7 @@ module JobTimelineCatalog
     'filament_hold' => 'M',
     'claim_and_filament_hold' => 'M',
     'claim_continued' => 'K',
+    'claim_continue_failed' => 'N',
     'filament_continued' => 'G',
     'claim_cancelled' => 'U'
   }.freeze
@@ -78,6 +80,7 @@ module JobTimelineCatalog
     'filament_hold' => 'Paused: filament not allowed',
     'claim_and_filament_hold' => 'Paused: filament not allowed',
     'claim_continued' => 'Claimed: print continued',
+    'claim_continue_failed' => "Claimed, but the printer didn't continue",
     'filament_continued' => 'Continued despite the filament hold',
     'claim_cancelled' => 'Cancelled: nobody claimed it'
   }.freeze

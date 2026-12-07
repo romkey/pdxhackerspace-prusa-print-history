@@ -16,6 +16,10 @@ class ClaimEnforcementTest < ActiveJob::TestCase
     def resume_job(id) = @calls << [:resume, id]
   end
 
+  class OfflineClient < FakeClient
+    def job = raise(PrinterConnection::Error, 'The printer did not accept the command.')
+  end
+
   setup do
     @printer = printers(:prusa_xl)
     @printer.update!(prusalink_key: 'k')
@@ -76,7 +80,8 @@ class ClaimEnforcementTest < ActiveJob::TestCase
     assert_empty client.calls
   end
 
-  test 'drops the hold without resuming when the print is no longer paused' do
+  # A Bambu printer can report the print running for a while after it was sent the pause.
+  test 'keeps a claim continue pending when the printer is still finishing the pause' do
     @job.update!(status: 'paused', claim_hold_at: 1.minute.ago, owner: users(:viewer))
     client = FakeClient.new('PRINTING')
 
@@ -85,7 +90,56 @@ class ClaimEnforcementTest < ActiveJob::TestCase
     end
 
     assert_empty client.calls
-    assert_not @job.reload.claim_held?
+    @job.reload
+
+    assert_predicate @job, :claim_continue_pending?
+    assert_equal 1, @job.claim_continue_attempts
+  end
+
+  test 'continues on a later try once the printer has stopped' do
+    @job.update!(status: 'paused', claim_hold_at: 3.minutes.ago, owner: users(:viewer),
+                 claim_continue_at: 2.minutes.ago, claim_continue_attempts: 1)
+    client = FakeClient.new('PAUSED')
+
+    assert ClaimEnforcement.release!(@job, client:)
+    assert_equal [[:resume, 5]], client.calls
+    assert_equal 2, @job.reload.claim_continue_attempts
+    assert_equal 1, @job.events.where(reason: 'claim_continued').count
+  end
+
+  test 'a retry after the printer ignored the resume adds no second claimed event' do
+    @job.update!(status: 'paused', claim_hold_at: 3.minutes.ago, owner: users(:viewer))
+    client = FakeClient.new('PAUSED')
+
+    assert ClaimEnforcement.release!(@job, client:)
+    @job.reload.update!(status: 'paused', claim_continue_at: 2.minutes.ago)
+
+    assert ClaimEnforcement.release!(@job, client:)
+    assert_equal [[:resume, 5], [:resume, 5]], client.calls
+    assert_equal 1, @job.events.where(reason: 'claim_continued').count
+  end
+
+  test 'a connection error counts as a try instead of raising' do
+    @job.update!(status: 'paused', claim_hold_at: 1.minute.ago, owner: users(:viewer))
+
+    assert_not ClaimEnforcement.release!(@job, client: OfflineClient.new('PAUSED'))
+    assert_equal 1, @job.reload.claim_continue_attempts
+    assert_predicate @job, :claim_continue_pending?
+  end
+
+  test 'gives up after the last try and says so on the timeline' do
+    @job.update!(status: 'paused', claim_hold_at: 10.minutes.ago, owner: users(:viewer),
+                 claim_continue_at: 2.minutes.ago, claim_continue_attempts: ClaimEnforcement::MAX_ATTEMPTS - 1)
+
+    assert_not ClaimEnforcement.release!(@job, client: OfflineClient.new('PAUSED'))
+    @job.reload
+
+    assert_not @job.claim_continue_pending?
+    assert_not @job.claim_held?
+    event = @job.events.recent.first
+
+    assert_equal 'claim_continue_failed', event.reason
+    assert_match(/Resume it at the printer/, event.message)
   end
 
   test 'does not continue a print that is also held for its filament' do

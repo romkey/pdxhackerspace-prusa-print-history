@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-11
+
 ### Added
 
 - Filament types can require training. A new **Training required** column on the Filament types page shows it,

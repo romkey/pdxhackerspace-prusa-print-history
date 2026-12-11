@@ -96,10 +96,11 @@ class FilamentType < ApplicationRecord
   # Why the printer may not run this type, e.g. "ABS needs ventilation" or "PLA is banned on
   # this printer"; nil when it may.
   def refusal_on(printer)
-    return nil if allowed_on?(printer)
+    rule = printer.filament_rule_for(self)
+    return rule.allowed? ? nil : "#{name} is banned on this printer" if rule
 
     missing = missing_on(printer)
-    missing.empty? ? "#{name} is banned on this printer" : "#{name} needs #{missing.to_sentence}"
+    "#{name} needs #{missing.to_sentence}" if missing.any?
   end
 
   # What the printer lacks for this type, e.g. ["a hardened nozzle", "ventilation"].

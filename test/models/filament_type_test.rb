@@ -63,6 +63,17 @@ class FilamentTypeTest < ActiveSupport::TestCase
     assert_equal 'ABS needs ventilation', abs.refusal_on(printer)
   end
 
+  test 'a ban is reported as a ban even when the printer also lacks what the type needs' do
+    printer = printers(:prusa_mk4)
+    printer.update!(hardened_nozzle: false, ventilation: false)
+    abs = filament_types(:abs)
+
+    printer.apply_filament_rules!(abs.id.to_s => 'ban')
+    printer.reload
+
+    assert_equal 'ABS is banned on this printer', abs.refusal_on(printer)
+  end
+
   test 'removing a filament type removes its printer rules' do
     printer = printers(:prusa_mk4)
     printer.apply_filament_rules!(filament_types(:abs).id.to_s => 'ban')

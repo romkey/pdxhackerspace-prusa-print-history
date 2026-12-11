@@ -73,6 +73,36 @@ class AccessPolicyTest < ActiveSupport::TestCase
     assert_equal :claimed, policy(@other).claim_refusal(@job)
   end
 
+  test 'while claims are enforced members also need the training the print\'s filament requires' do
+    Setting.enforce_claims = true
+    @job.printer.update!(required_training: %w[Prusa])
+    filament_types(:petg).update!(required_training: ['PETG'])
+    @job.update!(owner: nil)
+    @member.update!(trained_on: %w[Prusa])
+    @other.update!(trained_on: %w[Prusa PETG])
+
+    assert_equal %w[Prusa PETG], JobTraining.new(@job).topics
+    assert_not policy(@member).can_claim?(@job)
+    assert_equal 'Only members trained on Prusa and PETG can claim prints using PETG.',
+                 policy(@member).claim_refusal_message(@job)
+    assert policy(@other).can_claim?(@job)
+    assert policy(@admin).can_claim?(@job)
+
+    Setting.enforce_claims = false
+
+    assert policy(@member).can_claim?(@job), 'filament training only applies while claims are enforced'
+  end
+
+  test 'filament training is ignored on a printer exempt from claim enforcement' do
+    Setting.enforce_claims = true
+    @job.printer.update!(required_training: [], enforce_claims: false)
+    filament_types(:petg).update!(required_training: ['PETG'])
+    @job.update!(owner: nil)
+    @member.update!(trained_on: [])
+
+    assert policy(@member).can_claim?(@job)
+  end
+
   test 'a printer that requires no training lets any member claim while claims are enforced' do
     Setting.enforce_claims = true
     @job.printer.update!(required_training: [])

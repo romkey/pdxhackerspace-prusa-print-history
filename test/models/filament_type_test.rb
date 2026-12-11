@@ -41,6 +41,44 @@ class FilamentTypeTest < ActiveSupport::TestCase
     assert filament_types(:pa_cf).allowed_on?(printer)
   end
 
+  test 'a printer rule overrides the automatic answer' do
+    printer = printers(:prusa_mk4)
+    printer.update!(hardened_nozzle: false, ventilation: false)
+    abs = filament_types(:abs)
+    pla = filament_types(:pla)
+
+    printer.apply_filament_rules!(abs.id.to_s => 'allow', pla.id.to_s => 'ban')
+    printer.reload
+
+    assert abs.allowed_on?(printer)
+    assert_not abs.automatic_allowed_on?(printer)
+    assert_not pla.allowed_on?(printer)
+    assert_equal 'PLA is banned on this printer', pla.refusal_on(printer)
+    assert_nil abs.refusal_on(printer)
+
+    printer.apply_filament_rules!(abs.id.to_s => 'auto')
+    printer.reload
+
+    assert_empty printer.filament_rules
+    assert_equal 'ABS needs ventilation', abs.refusal_on(printer)
+  end
+
+  test 'removing a filament type removes its printer rules' do
+    printer = printers(:prusa_mk4)
+    printer.apply_filament_rules!(filament_types(:abs).id.to_s => 'ban')
+
+    filament_types(:abs).destroy!
+
+    assert_empty printer.filament_rules.reload
+  end
+
+  test 'normalizes required training' do
+    type = filament_types(:pa_cf)
+    type.update!(required_training: [' Carbon fiber ', '', 'carbon FIBER', 'Nylon'])
+
+    assert_equal ['Carbon fiber', 'Nylon'], type.required_training
+  end
+
   test 'validates names and temperature ranges' do
     type = FilamentType.new(name: 'pla', nozzle_min_c: 230, nozzle_max_c: 190, bed_min_c: 45, bed_max_c: 600)
 

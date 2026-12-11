@@ -83,14 +83,15 @@ class EndToEndFlowTest < ActionDispatch::IntegrationTest
   test 'admin user can add a printer, edit settings, and reach Sidekiq UI' do
     login_as(users(:admin))
 
-    get settings_path
+    get settings_section_path('home_assistant')
 
     assert_response :success
-    assert_select 'h1', text: /Settings/
+    assert_select '.settings-nav', text: /Settings/
 
-    patch settings_path, params: { settings: { default_ambient_sensor: 'sensor.shop_ambient_temperature_v2' } }
+    patch settings_section_path('home_assistant'),
+          params: { settings: { default_ambient_sensor: 'sensor.shop_ambient_temperature_v2' } }
 
-    assert_redirected_to settings_path
+    assert_redirected_to settings_section_path('home_assistant')
     assert_equal 'sensor.shop_ambient_temperature_v2', Setting.default_ambient_sensor
 
     get new_printer_path

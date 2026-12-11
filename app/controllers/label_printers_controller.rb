@@ -1,4 +1,6 @@
 class LabelPrintersController < ApplicationController
+  layout 'settings'
+
   before_action :require_admin
   before_action :set_label_printer, only: %i[edit update destroy test_print]
 

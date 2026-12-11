@@ -1,0 +1,52 @@
+<%= render 'settings/header', title: 'Printers',
+                              description: 'Connection, training, filament and enforcement settings live on each printer.',
+                              actions: link_to('+ Add printer', new_printer_path, class: 'btn btn-primary btn-sm') %>
+
+<div class="card">
+  <div class="card-body">
+    <% if @printers.any? %>
+      <table class="table table-compact mb-0">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Hostname</th>
+            <th>Training</th>
+            <th>Filament overrides</th>
+            <th>HA base sensor</th>
+            <th>Camera</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @printers.each do |printer| %>
+            <tr>
+              <td><%= link_to printer.name, printer_path(printer) %></td>
+              <td class="text-secondary text-13"><%= printer.hostname %></td>
+              <td class="text-13">
+                <% if printer.required_training.any? %>
+                  <% printer.required_training.each do |topic| %>
+                    <span class="badge text-bg-secondary-subtle"><%= topic %></span>
+                  <% end %>
+                <% else %>
+                  <span class="text-secondary">—</span>
+                <% end %>
+              </td>
+              <td class="text-13">
+                <% count = printer.filament_rules.size %>
+                <%= link_to (count.zero? ? 'None' : pluralize(count, 'override')), printer_filament_rules_path(printer),
+                            class: "text-decoration-none #{'text-secondary' if count.zero?}" %>
+              </td>
+              <td class="text-secondary text-13"><%= printer.ha_base_sensor.presence || '—' %></td>
+              <td class="text-secondary text-13"><%= printer.camera? ? 'yes' : '—' %></td>
+              <td class="text-end">
+                <%= link_to 'Edit', edit_printer_path(printer), class: 'btn btn-outline-secondary btn-sm' %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="text-secondary mb-0">No printers configured yet.</p>
+    <% end %>
+  </div>
+</div>

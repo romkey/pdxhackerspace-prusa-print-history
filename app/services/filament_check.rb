@@ -12,26 +12,27 @@ class FilamentCheck
   end
 
   # A sentence naming each disallowed filament and what the printer lacks, or nil when the
-  # print is fine. e.g. "ABS needs ventilation."
+  # print is fine. e.g. "ABS needs ventilation." or "PLA is banned on this printer."
   def problem
     blocked = disallowed_types
     return nil if blocked.empty?
 
-    blocked.map { |type| "#{type.name} needs #{type.missing_on(printer).to_sentence}" }.join('; ').concat('.')
+    blocked.map { |type| type.refusal_on(printer) }.join('; ').concat('.')
   end
 
   def disallowed_types
     matched_types.reject { |type| type.allowed_on?(printer) }
   end
 
+  # The filament types the print's materials match.
+  def matched_types
+    materials.filter_map { |material| FilamentType.match(material, @types) }.uniq
+  end
+
   private
 
   def printer
     @job.printer
-  end
-
-  def matched_types
-    materials.filter_map { |material| FilamentType.match(material, @types) }.uniq
   end
 
   def materials

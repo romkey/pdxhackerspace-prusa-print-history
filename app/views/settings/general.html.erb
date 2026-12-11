@@ -1,0 +1,36 @@
+<%= render 'settings/header', title: 'Dashboard and footer',
+                              description: 'Text shown on the dashboard and at the bottom of every page.' %>
+
+<div class="card">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('general'), method: :patch, local: true do |f| %>
+      <div class="h-section-label">Dashboard</div>
+      <div class="mb-3">
+        <%= label_tag 'settings[dashboard_heading]', 'Heading', class: 'form-label' %>
+        <%= text_field_tag 'settings[dashboard_heading]', Setting.dashboard_heading,
+                           class: 'form-control', placeholder: 'PDX Hackerspace 3D Printers' %>
+      </div>
+
+      <div class="h-section-label mt-4">Footer</div>
+      <div class="mb-3">
+        <%= label_tag 'settings[footer_text]', 'Text', class: 'form-label' %>
+        <%= text_field_tag 'settings[footer_text]', Setting.footer_text,
+                           class: 'form-control', placeholder: 'PDX Hackerspace 3D Printing' %>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <%= label_tag 'settings[footer_link_label]', 'Link label', class: 'form-label' %>
+          <%= text_field_tag 'settings[footer_link_label]', Setting.footer_link_label,
+                             class: 'form-control', placeholder: 'FAQ' %>
+        </div>
+        <div class="col-md-6">
+          <%= label_tag 'settings[footer_link_url]', 'Link URL', class: 'form-label' %>
+          <%= url_field_tag 'settings[footer_link_url]', Setting.footer_link_url,
+                            class: 'form-control', placeholder: 'https://example.com/faq' %>
+        </div>
+      </div>
+
+      <%= f.submit 'Save', class: 'btn btn-primary' %>
+    <% end %>
+  </div>
+</div>

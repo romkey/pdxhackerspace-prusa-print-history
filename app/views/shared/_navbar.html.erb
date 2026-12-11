@@ -71,9 +71,11 @@
                 Settings
               </a>
               <ul class="dropdown-menu">
-                <li><%= link_to 'App settings', settings_path, class: 'dropdown-item' %></li>
+                <li><%= link_to 'All settings', settings_path, class: 'dropdown-item' %></li>
+                <li><%= link_to 'Training', settings_section_path('training'), class: 'dropdown-item' %></li>
+                <li><%= link_to 'Filament types', filament_types_path, class: 'dropdown-item' %></li>
                 <li><%= link_to 'Label printers', label_printers_path, class: 'dropdown-item' %></li>
-                <li><%= link_to 'Home Assistant health', settings_path(anchor: 'ha-health'), class: 'dropdown-item' %></li>
+                <li><%= link_to 'Home Assistant', settings_section_path('home_assistant'), class: 'dropdown-item' %></li>
                 <% printers = Printer.ordered %>
                 <% if printers.any? %>
                   <li><hr class="dropdown-divider"></li>

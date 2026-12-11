@@ -448,3 +448,32 @@ body {
 .dashboard-temps tbody tr + tr {
   border-top: 1px solid var(--bs-border-color);
 }
+
+// Settings side nav (layouts/settings). Compact links; the current area is the one blue item.
+.settings-nav {
+  position: sticky;
+  top: 1rem;
+
+  .nav-link {
+    padding: 0.25rem 0.5rem;
+    font-size: 13px;
+    color: var(--bs-body-color);
+    border-radius: var(--bs-border-radius);
+
+    .bi { color: var(--bs-secondary-color); margin-right: 0.35rem; }
+
+    &:hover { background-color: var(--bs-tertiary-bg); }
+
+    &.active {
+      color: var(--bs-link-color);
+      background-color: var(--bs-primary-bg-subtle);
+      font-weight: 500;
+
+      .bi { color: inherit; }
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .settings-nav { position: static; }
+}

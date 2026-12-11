@@ -14,14 +14,58 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  test 'admins can view settings' do
+  test 'settings opens on the first section' do
     login_as(users(:admin))
     get settings_path
 
-    assert_response :success
-    assert_select 'h1', text: /Settings/
+    assert_redirected_to settings_section_path('general')
+  end
+
+  test 'admins can view every settings section, each with the side nav' do
+    login_as(users(:admin))
+
+    SettingsSections::ALL.each do |section|
+      get settings_section_path(section)
+
+      assert_response :success, section
+      assert_select 'nav.settings-nav a.nav-link.active', 1
+      assert_select 'nav.settings-nav a[href=?]', filament_types_path
+    end
+  end
+
+  test 'the training section holds the Prusa training notice' do
+    login_as(users(:admin))
+    get settings_section_path('training')
+
     assert_select 'textarea[name="settings[prusa_untrained_message]"]'
     assert_select 'textarea[name="settings[prusa_trained_account_message]"]'
+  end
+
+  test 'the training section lists what each printer and filament type requires' do
+    printers(:prusa_xl).update!(required_training: %w[Prusa])
+    filament_types(:pa_cf).update!(required_training: ['Carbon fiber'])
+    login_as(users(:admin))
+
+    get settings_section_path('training')
+
+    assert_select '#training-requirements td', text: /Carbon fiber/
+    assert_select '#training-requirements td a', text: 'PA-CF'
+    assert_select '#training-requirements td a', text: printers(:prusa_xl).name
+    assert_select '#training-requirements .badge', text: 'Not listed'
+  end
+
+  test 'unknown sections are not found' do
+    login_as(users(:admin))
+
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path('/settings/nope') }
+  end
+
+  test 'saving a section returns to it' do
+    login_as(users(:admin))
+    patch settings_section_path('retention'), params: { settings: { image_retention_months: '6' } }
+
+    assert_redirected_to settings_section_path('retention')
+    assert_equal 6, Setting.image_retention_months
   end
 
   test 'admins can update settings' do
@@ -38,7 +82,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to settings_path
+    assert_redirected_to settings_section_path('general')
     assert_equal 'sensor.new_ambient', Setting.default_ambient_sensor
     assert_equal 'PDX Hackerspace 3D Printers', Setting.dashboard_heading
     assert_equal 'PDX Hackerspace 3D Printing', Setting.footer_text
@@ -60,7 +104,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
       }
     }
 
-    assert_redirected_to settings_path
+    assert_redirected_to settings_section_path('general')
     assert Setting.api_enabled?
     assert_not Setting.api_members_can_create_tokens?
     assert_not Setting.members_can_undo_clear?
@@ -83,12 +127,21 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert Setting.login_links_allow_admins?
   end
 
-  test 'settings page shows the API section' do
+  test 'the API section has the API settings' do
     login_as(users(:admin))
 
-    get settings_path
+    get settings_section_path('api')
 
     assert_select '#api input[name=?]', 'settings[api_enabled]'
+  end
+
+  test 'sign-in links and kiosks have their own section' do
+    login_as(users(:admin))
+
+    get settings_section_path('sign_in')
+
+    assert_select 'input[name=?]', 'settings[login_links_enabled]'
+    assert_select 'input[name=?]', 'settings[api_kiosk_session_minutes]'
   end
 
   test 'non-admins cannot update settings' do
@@ -110,7 +163,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert Setting.enforce_claims?
     assert_equal 'https://hooks.example.com/claims', Setting.enforce_claims_webhook_url
 
-    get settings_path
+    get settings_section_path('claims')
 
     assert_select '#enforcement input[name=?][checked]', 'settings[enforce_claims]'
   end
@@ -122,7 +175,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal 4, Setting.claim_hold_max_pauses
 
-    get settings_path
+    get settings_section_path('claims')
 
     assert_select '#enforcement input[name=?][value=?]', 'settings[claim_hold_max_pauses]', '4'
   end
@@ -132,8 +185,10 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_not Setting.enforce_filament_types?
 
-    patch settings_path, params: { settings: { enforce_filament_types: '1' } }
+    patch settings_section_path('claims'), params: { return_to: 'filament_types',
+                                                     settings: { enforce_filament_types: '1' } }
 
+    assert_redirected_to filament_types_path
     assert Setting.enforce_filament_types?
   end
 

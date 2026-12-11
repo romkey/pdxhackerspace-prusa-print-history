@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -98,6 +98,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.boolean "requires_hardened_nozzle", default: false, null: false
     t.boolean "requires_ventilation", default: false, null: false
     t.datetime "updated_at", null: false
+    t.string "required_training", default: [], null: false, array: true
     t.index "lower((name)::text)", name: "index_filament_types_on_lower_name", unique: true
   end
 
@@ -217,6 +218,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
     t.index ["occurred_at"], name: "index_printer_events_on_occurred_at"
     t.index ["printer_id", "occurred_at"], name: "index_printer_events_on_printer_id_and_occurred_at"
     t.index ["printer_id"], name: "index_printer_events_on_printer_id"
+  end
+
+  create_table "printer_filament_rules", force: :cascade do |t|
+    t.boolean "allowed", null: false
+    t.bigint "printer_id", null: false
+    t.bigint "filament_type_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["filament_type_id"], name: "index_printer_filament_rules_on_filament_type_id"
+    t.index ["printer_id", "filament_type_id"], name: "idx_on_printer_id_filament_type_id_653a7bd7ab", unique: true
   end
 
   create_table "printer_heads", force: :cascade do |t|
@@ -378,6 +389,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120000) do
   add_foreign_key "photo_captures", "jobs"
   add_foreign_key "photo_captures", "printers"
   add_foreign_key "printer_events", "printers"
+  add_foreign_key "printer_filament_rules", "filament_types", on_delete: :cascade
+  add_foreign_key "printer_filament_rules", "printers", on_delete: :cascade
   add_foreign_key "printer_heads", "printers"
   add_foreign_key "service_entries", "printers"
   add_foreign_key "service_entries", "service_entries", column: "resolving_repair_id", on_delete: :nullify

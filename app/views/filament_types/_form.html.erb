@@ -41,6 +41,30 @@
     </div>
 
     <div class="col-12">
+      <div class="form-label mb-1">Training required</div>
+      <%= hidden_field_tag 'filament_type[required_training][]', '', id: nil %>
+      <% topics = TrainingTopics.normalize(Setting.training_topics + filament_type.required_training) %>
+      <% topics.each_with_index do |topic, index| %>
+        <div class="form-check form-check-inline">
+          <%= check_box_tag 'filament_type[required_training][]', topic,
+                            TrainingTopics.include?(filament_type.required_training, topic),
+                            id: "filament_type_required_training_#{index}", class: 'form-check-input' %>
+          <%= label_tag "filament_type_required_training_#{index}", topic, class: 'form-check-label' %>
+        </div>
+      <% end %>
+      <div class="form-text">
+        <% if topics.empty? %>
+          No training topics yet. Add them under <%= link_to 'Settings → Training', settings_section_path('training') %>.
+        <% else %>
+          While claims are enforced, members need every checked topic, on top of the printer's, to claim a print
+          that uses this filament. Leave all unchecked for no extra training.
+          <%= link_to 'Add a topic', settings_section_path('training') %>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="col-12">
+      <div class="form-label mb-1">Printer needs</div>
       <div class="form-check">
         <%= f.check_box :requires_hardened_nozzle, class: 'form-check-input' %>
         <%= f.label :requires_hardened_nozzle, 'Needs a hardened nozzle', class: 'form-check-label' %>
@@ -49,6 +73,12 @@
         <%= f.check_box :requires_ventilation, class: 'form-check-input' %>
         <%= f.label :requires_ventilation, 'Needs ventilation', class: 'form-check-label' %>
       </div>
+      <div class="form-text mt-0">
+        Printers without these can't run it, unless an admin allows it on a printer (Filament types &rarr; Customize).
+      </div>
+    </div>
+
+    <div class="col-12">
       <div class="form-check">
         <%= f.check_box :common, class: 'form-check-input' %>
         <%= f.label :common, 'Common', class: 'form-check-label' %>

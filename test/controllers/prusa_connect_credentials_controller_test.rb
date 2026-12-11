@@ -13,7 +13,7 @@ class PrusaConnectCredentialsControllerTest < ActionDispatch::IntegrationTest
     login_as(users(:admin))
     patch prusa_connect_credential_path, params: { refresh_token: ' abc ' }
 
-    assert_redirected_to settings_path
+    assert_redirected_to settings_section_path('prusa_connect')
     assert_equal 'abc', PrusaConnectCredential.current.refresh_token
 
     delete prusa_connect_credential_path

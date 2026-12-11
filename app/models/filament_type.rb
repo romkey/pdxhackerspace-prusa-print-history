@@ -1,6 +1,9 @@
 # A kind of filament (PLA, PETG, ...) with the temperatures it prints at and what a printer
 # needs to run it. A printer may print a filament type unless the type needs a hardened
-# nozzle or ventilation the printer doesn't have. Admins edit the list under Settings.
+# nozzle or ventilation the printer doesn't have, unless an admin has allowed or banned it on
+# that printer (PrinterFilamentRule). A type can also require training topics: while claims
+# are enforced, only members trained on them may claim prints that use it. Admins edit the
+# list under Settings.
 class FilamentType < ApplicationRecord
   TEMPERATURE_RANGE = (0..500)
   # Words that mark a filament as fiber-filled, and so abrasive.
@@ -9,12 +12,15 @@ class FilamentType < ApplicationRecord
   # Seeded on a new install; see FilamentType::Defaults.
   DEFAULTS = Defaults::ALL
 
+  has_many :printer_rules, class_name: 'PrinterFilamentRule', dependent: :delete_all, inverse_of: :filament_type
+
   validates :name, presence: true, uniqueness: { case_sensitive: false }
   validates :nozzle_min_c, :nozzle_max_c, :bed_min_c, :bed_max_c,
             presence: true, numericality: { only_integer: true, in: TEMPERATURE_RANGE }
   validate :ranges_ascend
 
   normalizes :name, with: ->(value) { value.to_s.strip }
+  normalizes :required_training, with: ->(value) { TrainingTopics.normalize(value) }
   normalizes :aliases, with: ->(value) { value.to_s.split(',').filter_map { |a| a.strip.presence }.join(', ') }
 
   # Common types first, then by name.
@@ -75,8 +81,25 @@ class FilamentType < ApplicationRecord
     [name, *aliases.to_s.split(',').map(&:strip)].compact_blank
   end
 
+  # Whether the printer may run this type: an admin's per-printer rule if there is one,
+  # otherwise automatic_allowed_on?.
   def allowed_on?(printer)
+    rule = printer.filament_rule_for(self)
+    rule ? rule.allowed? : automatic_allowed_on?(printer)
+  end
+
+  # The answer without per-printer rules: the printer has everything the type needs.
+  def automatic_allowed_on?(printer)
     missing_on(printer).empty?
+  end
+
+  # Why the printer may not run this type, e.g. "ABS needs ventilation" or "PLA is banned on
+  # this printer"; nil when it may.
+  def refusal_on(printer)
+    return nil if allowed_on?(printer)
+
+    missing = missing_on(printer)
+    missing.empty? ? "#{name} is banned on this printer" : "#{name} needs #{missing.to_sentence}"
   end
 
   # What the printer lacks for this type, e.g. ["a hardened nozzle", "ventilation"].

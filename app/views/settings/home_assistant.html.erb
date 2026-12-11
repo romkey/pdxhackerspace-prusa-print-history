@@ -1,0 +1,50 @@
+<%= render 'settings/header', title: 'Home Assistant',
+                              description: 'Enclosure and ambient readings come from Home Assistant sensors.' %>
+
+<div class="card mb-3" id="ha-health">
+  <div class="card-body">
+    <div class="h-section-label">Health</div>
+    <% status = @home_assistant[:status] %>
+    <div class="d-flex align-items-center gap-2">
+      <% case status %>
+      <% when 'ok' %>
+        <span class="status-dot status-success"></span>
+        <span class="fw-medium">Reachable</span>
+      <% when 'unreachable' %>
+        <span class="status-dot status-danger"></span>
+        <span class="fw-medium">Unreachable</span>
+      <% when 'not_configured' %>
+        <span class="status-dot status-muted"></span>
+        <span class="fw-medium">Not configured</span>
+      <% else %>
+        <span class="status-dot status-muted"></span>
+        <span class="text-secondary">Status unknown</span>
+      <% end %>
+    </div>
+    <% if @home_assistant[:polled_at] %>
+      <div class="text-12 text-secondary mt-1">
+        Last checked <%= time_ago_in_words(@home_assistant[:polled_at]) %> ago
+      </div>
+    <% end %>
+    <% if @home_assistant[:error].present? %>
+      <div class="alert alert-warning mt-2 mb-0 text-13"><%= @home_assistant[:error] %></div>
+    <% end %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('home_assistant'), method: :patch, local: true do |f| %>
+      <div class="h-section-label">Default ambient temperature sensor</div>
+      <div class="mb-3">
+        <%= label_tag 'settings[default_ambient_sensor]', 'Home Assistant entity ID', class: 'form-label' %>
+        <%= text_field_tag 'settings[default_ambient_sensor]', Setting.default_ambient_sensor,
+                           class: 'form-control', placeholder: 'sensor.shop_ambient_temperature' %>
+        <div class="form-text">
+          Each printer's enclosure sensors come from its HA base sensor, set on the printer's edit page.
+        </div>
+      </div>
+      <%= f.submit 'Save', class: 'btn btn-primary' %>
+    <% end %>
+  </div>
+</div>

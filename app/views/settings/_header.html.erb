@@ -1,0 +1,13 @@
+<%# Title and one-line description at the top of a settings page. Pass `actions:` for
+    right-aligned buttons. %>
+<div class="d-flex align-items-end justify-content-between gap-3 mb-3">
+  <div>
+    <h1 class="h-page-title mb-0"><%= title %></h1>
+    <% if local_assigns[:description] %>
+      <div class="text-13 text-secondary mt-1"><%= description %></div>
+    <% end %>
+  </div>
+  <% if local_assigns[:actions] %>
+    <div class="flex-shrink-0"><%= actions %></div>
+  <% end %>
+</div>

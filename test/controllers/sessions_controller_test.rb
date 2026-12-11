@@ -210,7 +210,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/Signed in as local-admin/, flash[:notice].to_s)
 
-    get settings_path
+    get settings_section_path('general')
 
     assert_response :success
   ensure
@@ -257,7 +257,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     ENV['LOCAL_ADMIN_EMAIL'] = 'local-admin@example.com'
     ENV['LOCAL_ADMIN_PASSWORD'] = 'local-secret'
 
-    get settings_path
+    get settings_section_path('general')
 
     assert_redirected_to login_path
 

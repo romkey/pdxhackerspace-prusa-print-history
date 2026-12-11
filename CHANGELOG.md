@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Filament types can require training. A new **Training required** column on the Filament types page shows it,
+  and each type's edit page lets you pick the topics. While claims are enforced, a member needs those topics, on
+  top of the printer's, to claim a print that uses that filament.
+- Allow or ban specific filament types on a single printer, overriding the automatic list from its hardened nozzle
+  and ventilation. Use **Customize** next to a printer on the Filament types page, or the link on the printer's
+  edit page. A print using a banned filament is paused like any other disallowed filament.
+- **Settings → Training** shows every training topic with the printers and filament types that require it, and
+  flags topics that are required somewhere but missing from the list.
+
+### Changed
+
+- Settings is now split into pages with a side nav instead of one long page: Dashboard and footer, Data retention,
+  Training, Claim enforcement, Sign-in links and kiosks, Printers, Filament types, Label printers, API and tokens,
+  Prusa Connect, and Home Assistant. Filament types, sign-in links and kiosks, and training each have their own
+  page instead of being tucked inside other sections. The filament enforcement switch is now on the Filament types
+  page.
+
 ## [0.27.1] - 2026-12-05
 
 ### Fixed

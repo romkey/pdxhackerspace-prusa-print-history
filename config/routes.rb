@@ -109,8 +109,16 @@ Rails.application.routes.draw do
   end
 
   resources :filament_types, path: 'settings/filament_types', except: :show
+  get   'settings/filament_types/printers/:printer_id', to: 'printer_filament_rules#edit',
+                                                        as: :printer_filament_rules
+  patch 'settings/filament_types/printers/:printer_id', to: 'printer_filament_rules#update'
   resource :settings, only: %i[show update]
   resource :prusa_connect_credential, only: %i[update destroy], path: 'settings/prusa_connect'
+  # After the other settings/* routes, which take precedence over a section of the same name.
+  scope 'settings', constraints: { section: /#{SettingsSections::ALL.join('|')}/o } do
+    get   ':section', to: 'settings#show', as: :settings_section
+    patch ':section', to: 'settings#update'
+  end
 
   get    '/login',                   to: 'sessions#new',          as: :login
   post   '/login/local',             to: 'sessions#create_local', as: :local_login

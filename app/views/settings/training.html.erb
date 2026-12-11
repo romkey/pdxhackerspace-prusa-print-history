@@ -1,0 +1,101 @@
+<%= render 'settings/header', title: 'Training',
+                              description: "Training topics come from Authentik's trained_on claim. While claims are " \
+                                           'enforced, a member needs every topic a print\'s printer and filament ' \
+                                           'type require to claim it.' %>
+
+<% listed = Setting.training_topics %>
+<% topics = TrainingTopics.normalize(listed + @printers.flat_map(&:required_training) +
+                                     @filament_types.flat_map(&:required_training)) %>
+<div class="card mb-3" id="training-requirements">
+  <div class="card-body">
+    <div class="h-section-label">Who needs what</div>
+    <% if topics.any? %>
+      <table class="table table-compact mb-2">
+        <thead>
+          <tr>
+            <th>Topic</th>
+            <th>Printers</th>
+            <th>Filament types</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% topics.each do |topic| %>
+            <% printers = @printers.select { |printer| TrainingTopics.include?(printer.required_training, topic) } %>
+            <% types = @filament_types.select { |type| TrainingTopics.include?(type.required_training, topic) } %>
+            <tr>
+              <td class="fw-medium">
+                <%= topic %>
+                <% unless TrainingTopics.include?(listed, topic) %>
+                  <span class="badge text-bg-warning-subtle" title="Required somewhere but missing from the list below">Not listed</span>
+                <% end %>
+              </td>
+              <td class="text-13">
+                <% if printers.any? %>
+                  <%= safe_join(printers.map { |printer| link_to(printer.name, edit_printer_path(printer)) }, ', ') %>
+                <% else %>
+                  <span class="text-secondary">—</span>
+                <% end %>
+              </td>
+              <td class="text-13">
+                <% if types.any? %>
+                  <%= safe_join(types.map { |type| link_to(type.name, edit_filament_type_path(type)) }, ', ') %>
+                <% else %>
+                  <span class="text-secondary">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="text-secondary text-13">No training topics yet.</p>
+    <% end %>
+    <div class="text-13 text-secondary">
+      Set a printer's training on its edit page, and a filament type's on
+      <%= link_to 'Filament types', filament_types_path %>.
+      Claims are <%= Setting.enforce_claims? ? 'enforced' : 'not enforced' %>
+      (<%= link_to 'change', settings_section_path('claims') %>).
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('training'), method: :patch, local: true do |f| %>
+      <div class="h-section-label">Training topics</div>
+      <div class="mb-3">
+        <%= label_tag 'settings[training_topics]', 'Topics', class: 'form-label visually-hidden' %>
+        <%= text_area_tag 'settings[training_topics]', listed.join("\n"),
+                          class: 'form-control', rows: 4, placeholder: "Prusa\nBambu\nCarbon fiber" %>
+        <div class="form-text">
+          One per line, spelled as in Authentik's <code>trained_on</code> claim (case doesn't matter).
+          These are the topics printers and filament types can require.
+        </div>
+      </div>
+      <%= f.submit 'Save topics', class: 'btn btn-primary' %>
+    <% end %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('training'), method: :patch, local: true do |f| %>
+      <div class="h-section-label">Prusa training notice</div>
+      <p class="text-13 text-secondary mb-3">
+        Shown as a warning when a member signs in via Authentik without Prusa in their
+        <code>trained_on</code> claim.
+      </p>
+      <div class="mb-3">
+        <%= label_tag 'settings[prusa_untrained_message]', 'Not trained message', class: 'form-label' %>
+        <%= text_area_tag 'settings[prusa_untrained_message]', Setting.prusa_untrained_message,
+                          class: 'form-control', rows: 3 %>
+      </div>
+      <div class="mb-3">
+        <%= label_tag 'settings[prusa_trained_account_message]', 'Already trained message', class: 'form-label' %>
+        <%= text_area_tag 'settings[prusa_trained_account_message]', Setting.prusa_trained_account_message,
+                          class: 'form-control', rows: 2 %>
+      </div>
+      <%= f.submit 'Save notice', class: 'btn btn-outline-secondary' %>
+    <% end %>
+  </div>
+</div>

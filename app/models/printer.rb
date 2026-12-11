@@ -19,6 +19,7 @@ class Printer < ApplicationRecord
   has_many :photo_captures, dependent: :destroy
   has_many :printer_events, -> { order(:occurred_at) }, dependent: :destroy, inverse_of: :printer
   has_many :printer_heads, -> { order(:tool_index) }, dependent: :destroy, inverse_of: :printer
+  has_many :filament_rules, class_name: 'PrinterFilamentRule', dependent: :delete_all, inverse_of: :printer
 
   validates :name,     presence: true, uniqueness: { case_sensitive: false }
   validates :hostname, presence: true
@@ -37,6 +38,26 @@ class Printer < ApplicationRecord
   # Filament enforcement applies to this printer, as with enforces_claims?.
   def enforces_filament_types?
     Setting.enforce_filament_types? && enforce_filament_types?
+  end
+
+  # The admin's override for a filament type on this printer, or nil when the automatic
+  # answer applies. Reads the loaded rules, so checking every type costs one query.
+  def filament_rule_for(filament_type)
+    filament_rules.detect { |rule| rule.filament_type_id == filament_type.id }
+  end
+
+  # 'auto', 'allow' or 'ban' for each filament type, the way the override form submits them.
+  # Replaces every rule at once.
+  def apply_filament_rules!(modes)
+    transaction do
+      filament_rules.delete_all
+      modes.to_h.each do |type_id, mode|
+        next unless %w[allow ban].include?(mode.to_s)
+
+        filament_rules.create!(filament_type_id: type_id, allowed: mode.to_s == 'allow')
+      end
+    end
+    filament_rules.reset
   end
 
   def self.environment_tracking?

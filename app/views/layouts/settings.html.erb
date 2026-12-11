@@ -1,0 +1,32 @@
+<%# Settings pages: a side nav of settings areas beside the page. Nested inside the
+    application layout, which renders :main in place of its own yield. %>
+<% content_for :main do %>
+  <div class="container py-4" style="max-width: 1180px;">
+    <div class="row g-4">
+      <div class="col-md-3">
+        <nav class="settings-nav" aria-label="Settings">
+          <div class="h-page-title mb-3">Settings</div>
+          <% SettingsHelper::SETTINGS_NAV.each do |group, items| %>
+            <div class="h-section-label mt-3 mb-1"><%= group %></div>
+            <ul class="nav flex-column">
+              <% items.each do |item| %>
+                <% active = settings_nav_active?(item) %>
+                <li class="nav-item">
+                  <%= link_to settings_nav_path(item), class: "nav-link #{'active' if active}",
+                                                       aria: { current: ('page' if active) } do %>
+                    <i class="bi bi-<%= item.icon %>" aria-hidden="true"></i>
+                    <%= item.label %>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          <% end %>
+        </nav>
+      </div>
+      <div class="col-md-9">
+        <%= yield %>
+      </div>
+    </div>
+  </div>
+<% end %>
+<%= render template: 'layouts/application' %>

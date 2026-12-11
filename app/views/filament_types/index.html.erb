@@ -1,101 +1,130 @@
-<div class="container py-4" style="max-width: 880px;">
-  <div class="d-flex align-items-end justify-content-between mb-3">
-    <div>
-      <div class="text-13 text-secondary">
-        <%= link_to 'Settings', settings_path, class: 'text-decoration-none' %> / Filament types
-      </div>
-      <h1 class="h-page-title mb-0">Filament types</h1>
-      <div class="text-13 text-secondary mt-1">
-        A printer may print a type unless the type needs a hardened nozzle or ventilation the printer lacks.
-        Common types (<i class="bi bi-star-fill" aria-hidden="true"></i>) are listed first and are the ones
-        the dashboard shows; click a star to change it.
-        Enforcement is <%= Setting.enforce_filament_types? ? 'on' : 'off' %>
-        (<%= link_to 'change', settings_path(anchor: 'enforcement'), class: 'text-decoration-none' %>).
-      </div>
-    </div>
-    <div>
-      <%= link_to '+ Add filament type', new_filament_type_path, class: 'btn btn-primary btn-sm' %>
+<%= render 'settings/header', title: 'Filament types',
+                              description: 'What each filament needs from a printer, and the training a member ' \
+                                           'needs to claim prints that use it.',
+                              actions: link_to('+ Add filament type', new_filament_type_path,
+                                               class: 'btn btn-primary btn-sm') %>
+
+<div class="card mb-3" id="filament-enforcement">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('claims'), method: :patch, local: true do |f| %>
+      <%= hidden_field_tag :return_to, 'filament_types' %>
+      <%= render 'settings/check_box', key: :enforce_filament_types, label: 'Enforce filament types',
+                                       checked: Setting.enforce_filament_types?,
+                                       hint: 'A print is paused when it starts if its printer may not run its ' \
+                                             'filament (it needs a hardened nozzle or ventilation the printer ' \
+                                             'lacks, or an admin banned it on that printer). The dashboard says ' \
+                                             "why; resume it at the printer once it's sorted out. Exempt a " \
+                                             'printer on its edit page.' %>
+      <%= f.submit 'Save', class: 'btn btn-outline-secondary btn-sm' %>
+    <% end %>
+    <div class="text-13 text-secondary mt-2">
+      Filament training is checked when a member claims a print, while
+      <%= link_to 'claims are enforced', settings_section_path('claims') %>
+      (<%= Setting.enforce_claims? ? 'on' : 'off' %>).
     </div>
   </div>
+</div>
 
-  <div class="card mb-3">
-    <div class="card-body">
-      <% if @filament_types.any? %>
-        <table class="table table-compact mb-0">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Common</th>
-              <th class="num">Nozzle</th>
-              <th class="num">Bed</th>
-              <th>Hardened nozzle</th>
-              <th>Ventilation</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <% @filament_types.each do |type| %>
-              <tr>
-                <td>
-                  <span class="fw-medium"><%= type.name %></span>
-                  <% if type.aliases.present? %>
-                    <div class="text-12 text-secondary">Also matches <%= type.aliases %></div>
-                  <% end %>
-                </td>
-                <td>
-                  <%= button_to filament_type_path(type), method: :patch,
-                                params: { filament_type: { common: !type.common? } },
-                                class: "btn btn-link btn-sm p-0 text-decoration-none #{type.common? ? 'text-body' : 'text-secondary'}",
-                                title: type.common? ? "Stop treating #{type.name} as common" : "Mark #{type.name} as common",
-                                form: { class: 'd-inline' } do %>
-                    <i class="bi <%= type.common? ? 'bi-star-fill' : 'bi-star' %>" aria-hidden="true"></i>
-                    <span class="<%= 'visually-hidden' unless type.common? %>"><%= type.common? ? 'Common' : 'Mark common' %></span>
-                  <% end %>
-                </td>
-                <td class="num"><%= type.nozzle_range_label %></td>
-                <td class="num"><%= type.bed_range_label %></td>
-                <td class="<%= 'text-secondary' unless type.requires_hardened_nozzle? %>"><%= type.requires_hardened_nozzle? ? 'Required' : 'No' %></td>
-                <td class="<%= 'text-secondary' unless type.requires_ventilation? %>"><%= type.requires_ventilation? ? 'Required' : 'No' %></td>
-                <td class="text-end">
-                  <%= link_to 'Edit', edit_filament_type_path(type), class: 'btn btn-outline-secondary btn-sm' %>
-                </td>
-              </tr>
-            <% end %>
-          </tbody>
-        </table>
-      <% else %>
-        <p class="text-secondary mb-0">No filament types yet.</p>
-      <% end %>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="text-13 text-secondary mb-2">
+      Common types (<i class="bi bi-star-fill" aria-hidden="true"></i>) are listed first and are the ones
+      the dashboard shows; click a star to change it.
     </div>
-  </div>
-
-  <div class="card">
-    <div class="card-body">
-      <div class="h-section-label">Printers</div>
+    <% if @filament_types.any? %>
       <table class="table table-compact mb-0">
         <thead>
           <tr>
-            <th>Printer</th>
-            <th>Has</th>
-            <th>Allowed filaments</th>
+            <th>Name</th>
+            <th>Common</th>
+            <th class="num">Nozzle</th>
+            <th class="num">Bed</th>
+            <th>Hardened nozzle</th>
+            <th>Ventilation</th>
+            <th>Training required</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          <% @printers.each do |printer| %>
+          <% @filament_types.each do |type| %>
             <tr>
-              <td class="fw-medium"><%= printer.name %></td>
-              <td class="text-13 <%= 'text-secondary' unless printer_capabilities_label(printer) %>">
-                <%= printer_capabilities_label(printer) || 'Neither' %>
+              <td>
+                <span class="fw-medium"><%= type.name %></span>
+                <% if type.aliases.present? %>
+                  <div class="text-12 text-secondary">Also matches <%= type.aliases %></div>
+                <% end %>
               </td>
-              <td><%= render 'printers/filament_pills', printer: printer %></td>
+              <td>
+                <%= button_to filament_type_path(type), method: :patch,
+                              params: { filament_type: { common: !type.common? } },
+                              class: "btn btn-link btn-sm p-0 text-decoration-none #{type.common? ? 'text-body' : 'text-secondary'}",
+                              title: type.common? ? "Stop treating #{type.name} as common" : "Mark #{type.name} as common",
+                              form: { class: 'd-inline' } do %>
+                  <i class="bi <%= type.common? ? 'bi-star-fill' : 'bi-star' %>" aria-hidden="true"></i>
+                  <span class="<%= 'visually-hidden' unless type.common? %>"><%= type.common? ? 'Common' : 'Mark common' %></span>
+                <% end %>
+              </td>
+              <td class="num text-nowrap"><%= type.nozzle_range_label %></td>
+              <td class="num text-nowrap"><%= type.bed_range_label %></td>
+              <td class="<%= 'text-secondary' unless type.requires_hardened_nozzle? %>"><%= type.requires_hardened_nozzle? ? 'Required' : 'No' %></td>
+              <td class="<%= 'text-secondary' unless type.requires_ventilation? %>"><%= type.requires_ventilation? ? 'Required' : 'No' %></td>
+              <td class="filament-training">
+                <% if type.required_training.any? %>
+                  <% type.required_training.each do |topic| %>
+                    <span class="badge text-bg-secondary-subtle"><%= topic %></span>
+                  <% end %>
+                <% else %>
+                  <span class="text-secondary">None</span>
+                <% end %>
+              </td>
               <td class="text-end">
-                <%= link_to 'Edit', edit_printer_path(printer), class: 'btn btn-outline-secondary btn-sm' %>
+                <%= link_to 'Edit', edit_filament_type_path(type), class: 'btn btn-outline-secondary btn-sm' %>
               </td>
             </tr>
           <% end %>
         </tbody>
       </table>
+    <% else %>
+      <p class="text-secondary mb-0">No filament types yet.</p>
+    <% end %>
+  </div>
+</div>
+
+<div class="card" id="printer-filaments">
+  <div class="card-body">
+    <div class="h-section-label">Printers</div>
+    <div class="text-13 text-secondary mb-2">
+      A printer may print a type unless the type needs a hardened nozzle or ventilation the printer lacks.
+      Override that for any printer to always allow or ban specific types.
     </div>
+    <table class="table table-compact mb-0">
+      <thead>
+        <tr>
+          <th>Printer</th>
+          <th>Has</th>
+          <th>Allowed filaments</th>
+          <th>Overrides</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @printers.each do |printer| %>
+          <% rules = printer.filament_rules %>
+          <tr>
+            <td class="fw-medium"><%= printer.name %></td>
+            <td class="text-13 <%= 'text-secondary' unless printer_capabilities_label(printer) %>">
+              <%= printer_capabilities_label(printer) || 'Neither' %>
+            </td>
+            <td><%= render 'printers/filament_pills', printer: printer %></td>
+            <td class="text-13 <%= 'text-secondary' if rules.empty? %>">
+              <%= filament_rules_summary(rules) %>
+            </td>
+            <td class="text-end">
+              <%= link_to 'Customize', printer_filament_rules_path(printer), class: 'btn btn-outline-secondary btn-sm' %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
   </div>
 </div>

@@ -59,8 +59,8 @@ for the full list; the values you must set on a fresh install are:
   `docker compose -f docker-compose.dev.yml --profile tools run --rm shell
   bin/rails db:encryption:init` and copy the values into `.env`.
 - `HOME_ASSISTANT_URL` and `HOME_ASSISTANT_TOKEN` &mdash; long-lived
-  access token from a Home Assistant user. The Settings page shows a
-  health card so you can confirm connectivity.
+  access token from a Home Assistant user. **Settings → Home Assistant**
+  shows its health so you can confirm connectivity.
 - `AUTHENTIK_ISSUER`, `AUTHENTIK_CLIENT_ID`, `AUTHENTIK_CLIENT_SECRET`,
   `AUTHENTIK_REDIRECT_URI` &mdash; OpenID Connect credentials from your
   Authentik application. Admin access is granted only when Authentik
@@ -164,17 +164,19 @@ print. This uses Connect's unofficial, reverse-engineered web API (see
 without notice and is strictly best-effort.
 
 1. Log in once with a tool that speaks Prusa's OAuth flow (e.g. `prusactl auth login`) and copy the refresh token.
-2. Paste it under **Settings → Prusa Connect account** (stored encrypted; rotated automatically).
+2. Paste it under **Settings → Prusa Connect** (stored encrypted; rotated automatically).
 3. Set each printer's **Prusa Connect printer UUID** on its edit page.
 
 Optional env overrides: `PRUSA_CONNECT_API_URL`, `PRUSA_ACCOUNT_TOKEN_URL`.
 
 ## Claim enforcement
 
-**Settings → Claims** holds a list of training topics, spelled as in Authentik's `trained_on`
-claim. Each printer's edit page picks which of them it requires (any number, including none).
-**Enforce claims** (off by default) limits claiming to members whose `trained_on` claim includes
-every topic the printer requires, plus admins. While it is on, an unclaimed print is paused
+**Settings → Training** holds a list of training topics, spelled as in Authentik's `trained_on`
+claim, and a table of which printers and filament types require each one. Each printer's edit
+page picks which topics it requires (any number, including none), and so does each filament
+type. **Enforce claims** (off by default, under **Settings → Claim enforcement**) limits claiming
+to members whose `trained_on` claim includes every topic the printer requires and every topic
+the print's filament types require, plus admins. While it is on, an unclaimed print is paused
 on the printer as soon as the poller sees it start, and again on any later poll that finds it
 printing unclaimed (resumed from the printer or a slicer, or already running when enforcement
 was turned on); claiming it continues the print. **Pauses before cancelling** (default 3)
@@ -231,16 +233,21 @@ and Bambu sell (PLA, PETG, ABS, ASA, TPU, PC, PA, PP, PEI, their carbon- and gla
 and the PVA, PVB, BVOH and HIPS support materials). Each has nozzle and bed temperature
 ranges, other names it goes by, and whether it needs a hardened nozzle or ventilation. Each
 printer's edit page says whether it has a hardened nozzle and ventilation, and a printer may
-print a type unless the type needs something the printer lacks. The dashboard and printer pages
-show each printer's allowed types.
+print a type unless the type needs something the printer lacks. An admin can override that per
+printer (**Customize** next to the printer on the Filament types page): each type can be left
+automatic, always allowed, or banned on that printer. The dashboard and printer pages show each
+printer's allowed types.
+
+A filament type can also require training (the **Training required** column): while claims are
+enforced, a member needs those topics, on top of the printer's, to claim a print that uses it.
 
 Materials come from the print file and the printer (the job's tools) and are matched to a type
 by name or alias, ignoring case. A material that starts with a type's name and a space counts
 too ("PLA Basic" is PLA), unless its extra words mark it fiber-filled ("Nylon CF" has to match a
 CF type by name or alias). A material that matches no type isn't judged.
 
-**Enforce filament types** (off by default, in the same Settings card as claims) pauses a print
-when it starts if its printer may not run its filament. The dashboard and printer page flag
+**Enforce filament types** (off by default, at the top of the Filament types page) pauses a print
+when it starts if its printer may not run its filament, including one banned on that printer. The dashboard and printer page flag
 the print and say why. It stays paused until someone resumes it on the printer or from the
 admin controls, which also clears the flag. A print paused for both reasons isn't continued by
 claiming it.

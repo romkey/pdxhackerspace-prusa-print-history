@@ -61,7 +61,7 @@
       <% end %>
       <div class="form-text">
         <% if topics.empty? %>
-          No training topics yet. Add them under Settings &rarr; Claims.
+          No training topics yet. Add them under Settings &rarr; Training.
         <% else %>
           While Enforce claims is on, members need every checked topic to claim prints on this printer.
           Leave all unchecked to let any member claim.
@@ -82,7 +82,12 @@
       <div class="form-text">
         Filament types that need a hardened nozzle (carbon fiber) or ventilation (ABS, ASA, ...) are only
         allowed on printers that have them.
-        <%= link_to 'Filament types', filament_types_path if admin? %>
+        <% if admin? %>
+          <%= link_to 'Filament types', filament_types_path %>
+          <% if printer.persisted? %>
+            &middot; <%= link_to 'Allow or ban specific filaments on this printer', printer_filament_rules_path(printer) %>
+          <% end %>
+        <% end %>
       </div>
     </div>
 
@@ -99,7 +104,7 @@
       <div class="form-text">
         Uncheck to exempt this printer. These only take effect while the matching setting is on
         (<%= "claims #{Setting.enforce_claims? ? 'on' : 'off'}, filament types #{Setting.enforce_filament_types? ? 'on' : 'off'}" %>
-        <%= link_to('in Settings', settings_path(anchor: 'enforcement')) if admin? %>).
+        <%= link_to('in Settings', settings_section_path('claims')) if admin? %>).
       </div>
     </div>
 

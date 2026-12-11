@@ -25,7 +25,7 @@
 
     <main>
       <%= render 'shared/flash' %>
-      <%= yield %>
+      <%= content_for?(:main) ? yield(:main) : yield %>
     </main>
 
     <%= render 'shared/footer' %>

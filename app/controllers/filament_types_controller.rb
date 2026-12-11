@@ -1,10 +1,12 @@
 class FilamentTypesController < ApplicationController
+  layout 'settings'
+
   before_action :require_admin
   before_action :set_filament_type, only: %i[edit update destroy]
 
   def index
     @filament_types = FilamentType.ordered
-    @printers = Printer.ordered
+    @printers = Printer.ordered.includes(:filament_rules)
   end
 
   def new
@@ -42,7 +44,8 @@ class FilamentTypesController < ApplicationController
   end
 
   def filament_type_params
-    params.expect(filament_type: %i[name aliases nozzle_min_c nozzle_max_c bed_min_c bed_max_c
-                                    requires_hardened_nozzle requires_ventilation common])
+    params.expect(filament_type: [:name, :aliases, :nozzle_min_c, :nozzle_max_c, :bed_min_c, :bed_max_c,
+                                  :requires_hardened_nozzle, :requires_ventilation, :common,
+                                  { required_training: [] }])
   end
 end

@@ -67,4 +67,31 @@ class FilamentTypesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_select '.alert-danger', text: /already been taken/
   end
+
+  test 'admins set the training a filament type requires' do
+    login_as(users(:admin))
+    type = filament_types(:pa_cf)
+
+    patch filament_type_path(type), params: { filament_type: { required_training: ['', 'Carbon fiber'] } }
+
+    assert_equal ['Carbon fiber'], type.reload.required_training
+
+    get filament_types_path
+
+    assert_select 'td.filament-training .badge', text: 'Carbon fiber'
+
+    patch filament_type_path(type), params: { filament_type: { required_training: [''] } }
+
+    assert_empty type.reload.required_training
+  end
+
+  test 'starring a type leaves its training alone' do
+    login_as(users(:admin))
+    type = filament_types(:pa_cf)
+    type.update!(required_training: ['Carbon fiber'])
+
+    patch filament_type_path(type), params: { filament_type: { common: true } }
+
+    assert_equal ['Carbon fiber'], type.reload.required_training
+  end
 end

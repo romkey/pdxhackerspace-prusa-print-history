@@ -1,0 +1,28 @@
+<%= render 'settings/header', title: 'Data retention',
+                              description: 'A nightly job deletes camera photos and preview images older than this. ' \
+                                           'Job history (jobs, events and telemetry) is only deleted when turned on ' \
+                                           'below; active jobs are never removed.' %>
+
+<div class="card">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('retention'), method: :patch, local: true do |f| %>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <%= label_tag 'settings[image_retention_months]', 'Keep images for (months)', class: 'form-label' %>
+          <%= number_field_tag 'settings[image_retention_months]', Setting.image_retention_months,
+                               class: 'form-control', min: 1 %>
+        </div>
+        <div class="col-md-4">
+          <%= label_tag 'settings[job_history_retention_months]', 'Keep job history for (months)', class: 'form-label' %>
+          <%= number_field_tag 'settings[job_history_retention_months]', Setting.job_history_retention_months,
+                               class: 'form-control', min: 1 %>
+        </div>
+      </div>
+      <%= render 'settings/check_box', key: :delete_job_history, label: 'Delete old job history',
+                                       checked: Setting.delete_job_history?,
+                                       hint: 'When off, job history is kept forever and only images are deleted.' %>
+
+      <%= f.submit 'Save', class: 'btn btn-primary mt-2' %>
+    <% end %>
+  </div>
+</div>

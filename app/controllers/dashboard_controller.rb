@@ -2,7 +2,7 @@ class DashboardController < ApplicationController
   helper_method :dashboard_active_filters
 
   def index
-    @printers = Printer.ordered.includes(:printer_heads, photo_captures: { image_attachment: :blob })
+    @printers = Printer.ordered.includes(:printer_heads, :filament_rules, photo_captures: { image_attachment: :blob })
     active_jobs_by_printer, last_jobs_by_printer = dashboard_jobs_by_printer
     assign_label_printer_variables
     @presenter = DashboardPresenter.new(

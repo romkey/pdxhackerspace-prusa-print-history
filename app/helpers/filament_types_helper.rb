@@ -13,7 +13,18 @@ module FilamentTypesHelper
     needs << 'hardened nozzle' if type.requires_hardened_nozzle?
     needs << 'ventilation' if type.requires_ventilation?
     title = "Nozzle #{type.nozzle_range_label}, bed #{type.bed_range_label}"
-    needs.any? ? "#{title}; needs #{needs.to_sentence}" : title
+    title = "#{title}; needs #{needs.to_sentence}" if needs.any?
+    title = "#{title}; requires #{type.required_training.to_sentence} training" if type.required_training.any?
+    title
+  end
+
+  # "2 allowed, 1 banned" for a printer's PrinterFilamentRules, or "None".
+  def filament_rules_summary(rules)
+    allowed, banned = rules.partition(&:allowed?)
+    parts = []
+    parts << "#{allowed.size} allowed" if allowed.any?
+    parts << "#{banned.size} banned" if banned.any?
+    parts.any? ? parts.join(', ') : 'None'
   end
 
   def printer_capabilities_label(printer)

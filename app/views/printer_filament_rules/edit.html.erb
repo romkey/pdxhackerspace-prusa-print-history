@@ -1,0 +1,60 @@
+<div class="mb-3">
+  <div class="text-13 text-secondary">
+    <%= link_to 'Filament types', filament_types_path, class: 'text-decoration-none' %>
+  </div>
+  <h1 class="h-page-title mb-0">Filament types on <%= @printer.name %></h1>
+  <div class="text-13 text-secondary mt-1">
+    Automatic follows the printer's capabilities
+    (<%= printer_capabilities_label(@printer)&.downcase || 'no hardened nozzle or ventilation' %>;
+    <%= link_to 'change', edit_printer_path(@printer) %>). Always allow or Ban overrides it for this printer only.
+  </div>
+</div>
+
+<%= form_with url: printer_filament_rules_path(@printer), method: :patch, local: true do |f| %>
+  <div class="card mb-3">
+    <div class="card-body">
+      <table class="table table-compact mb-0 align-middle">
+        <thead>
+          <tr>
+            <th>Filament type</th>
+            <th>Automatic</th>
+            <th style="width: 14rem;">On <%= @printer.name %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @filament_types.each do |type| %>
+            <% rule = @printer.filament_rule_for(type) %>
+            <% automatic = type.automatic_allowed_on?(@printer) %>
+            <% missing = type.missing_on(@printer) %>
+            <tr>
+              <td>
+                <span class="fw-medium"><%= type.name %></span>
+                <% if type.required_training.any? %>
+                  <span class="text-12 text-secondary ms-1">
+                    <i class="bi bi-mortarboard" aria-hidden="true"></i> <%= type.required_training.to_sentence %>
+                  </span>
+                <% end %>
+              </td>
+              <td class="text-13 <%= 'text-secondary' if automatic %>">
+                <%= automatic ? 'Allowed' : "Not allowed (needs #{missing.to_sentence})" %>
+              </td>
+              <td>
+                <% label = "#{type.name} on #{@printer.name}" %>
+                <%= select_tag "rules[#{type.id}]",
+                               options_for_select([['Automatic', 'auto'], ['Always allow', 'allow'], %w[Ban ban]],
+                                                  rule&.mode || 'auto'),
+                               class: "form-select form-select-sm #{'fw-medium' if rule}",
+                               aria: { label: } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <%= f.submit 'Save', class: 'btn btn-primary' %>
+    <%= link_to 'Cancel', filament_types_path, class: 'btn btn-outline-secondary' %>
+  </div>
+<% end %>

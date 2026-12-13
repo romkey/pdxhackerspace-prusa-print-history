@@ -1,0 +1,41 @@
+<%= turbo_frame_tag 'kiosk_dialog' do %>
+  <div class="kiosk-dialog-backdrop" data-action="click->kiosk#dismissDialog">
+    <div class="kiosk-dialog" role="dialog" aria-modal="true" aria-labelledby="kiosk_dialog_title">
+      <div class="kiosk-dialog-title" id="kiosk_dialog_title">Clear the print on <%= job.printer.name %></div>
+      <div class="kiosk-dialog-detail">
+        <%= [
+              (File.basename(job.filename.to_s, '.*') if job.details_visible_to?(nil)),
+              (job.owner_id ? 'Claimed' : 'Unclaimed'),
+              (job.status == 'error' ? 'Stopped with an error' : nil),
+              ("Finished #{time_ago_in_words(job.ended_at)} ago" if job.ended_at && job.status == 'finished')
+            ].compact_blank.join(' · ') %>
+      </div>
+
+      <% if error %>
+        <div class="kiosk-dialog-error"><%= error %> The print was not cleared.</div>
+      <% end %>
+
+      <%= button_to location.present? ? "Clear to #{location}" : 'Clear print', kiosk_clear_path(job),
+                    params: { outcome: 'success' },
+                    class: 'kiosk-dialog-btn kiosk-dialog-btn--primary',
+                    form: { class: 'kiosk-dialog-form' },
+                    data: { turbo_submits_with: 'Clearing…' } %>
+      <div class="kiosk-dialog-note">
+        <%= receipt ? 'A receipt prints for the print.' : 'No label printer is set up, so no receipt will print.' %>
+      </div>
+
+      <div class="kiosk-dialog-label">Didn’t come out? Clear it as failed:</div>
+      <div class="kiosk-dialog-failures">
+        <% failure_reasons.each do |value, label| %>
+          <%= button_to label, kiosk_clear_path(job),
+                        params: { outcome: 'failed', failure_reason: value },
+                        class: 'kiosk-dialog-btn kiosk-dialog-btn--failure',
+                        form: { class: 'kiosk-dialog-form' },
+                        data: { turbo_submits_with: 'Clearing…' } %>
+        <% end %>
+      </div>
+
+      <button type="button" class="kiosk-dialog-btn kiosk-dialog-btn--cancel" data-action="kiosk#closeDialog">Cancel</button>
+    </div>
+  </div>
+<% end %>

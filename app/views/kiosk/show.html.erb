@@ -20,4 +20,12 @@
   </header>
 
   <%= render 'kiosk/board', presenter: @presenter %>
+
+  <%# Tapping a tile with a print to clear loads the dialog into this frame. %>
+  <%= turbo_frame_tag 'kiosk_dialog', data: { kiosk_target: 'dialog' } %>
+
+  <%# Shown while every printer is idle; see kiosk_controller.js. %>
+  <div class="kiosk-screensaver" data-kiosk-target="screensaver" hidden>
+    <img class="kiosk-screensaver-image" data-kiosk-target="screensaverImage" alt="">
+  </div>
 </div>

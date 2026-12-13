@@ -10,11 +10,17 @@ class KioskPresenter
     'attention' => 'Needs attention',
     'error' => 'Error',
     'claim' => 'Waiting for a claim',
+    'done' => 'Print done',
     'offline' => 'Offline',
     'out-of-service' => 'Out of service'
   }.freeze
   STATE_FOR_STATUS = { 'printing' => 'busy', 'paused' => 'paused', 'attention' => 'attention',
                        'error' => 'error' }.freeze
+  # Nothing happening on these: when every tile is one of them the screensaver may run.
+  IDLE_STATES = %w[available offline out-of-service].freeze
+  # A print someone at the kiosk can take off the bed: done, or stopped by an error. Running
+  # and paused prints are left to the printer page.
+  CLEARABLE_STATUSES = %w[finished error].freeze
 
   # Small print, not meant to be read from across the room.
   FEATURE_LABELS = { ventilation: 'Ventilated', hardened_nozzle: 'Hardened nozzle', high_flow: 'High flow' }.freeze
@@ -24,6 +30,7 @@ class KioskPresenter
       return 'out-of-service' if printer.out_of_service?
       return 'offline' if printer.prusalink_connection_status == :unreachable
       return 'claim' if job&.awaiting_claim?
+      return 'done' if done?
 
       KioskPresenter::STATE_FOR_STATUS.fetch(printer.display_status, 'available')
     end
@@ -32,9 +39,29 @@ class KioskPresenter
       KioskPresenter::STATE_LABELS.fetch(state)
     end
 
+    # A print left on an offline or out-of-service printer's bed still keeps the board up.
+    def idle?
+      KioskPresenter::IDLE_STATES.include?(state) && !clearable?
+    end
+
+    # The last print finished and is still on the bed.
+    def done?
+      job.present? && job.status == 'finished' && !job.cleared?
+    end
+
+    # Tapping the tile opens the clear dialog (KioskClearancesController).
+    def clearable?
+      job.present? && job.clearable? && KioskPresenter::CLEARABLE_STATUSES.include?(job.status)
+    end
+
     # A running print nobody has claimed yet.
     def unclaimed?
       active? && job.owner_id.nil?
+    end
+
+    # A finished print still on the bed that nobody has claimed.
+    def unclaimed_done?
+      state == 'done' && job.owner_id.nil?
     end
 
     # Claims are enforced here, so an unclaimed print will be (or already is) paused until
@@ -44,6 +71,7 @@ class KioskPresenter
     end
 
     def claim_note
+      return 'Unclaimed' if unclaimed_done?
       return nil unless unclaimed?
       return 'Claim it in the app to resume' if state == 'claim'
       return 'Unclaimed · claim it or it will pause' if claim_enforced?
@@ -62,7 +90,12 @@ class KioskPresenter
     # Out-of-service and offline printers may still have a stale active job row; only a
     # reachable printer's job is worth a countdown.
     def active?
-      job.present? && %w[out-of-service offline].exclude?(state)
+      job.present? && job.active? && %w[out-of-service offline].exclude?(state)
+    end
+
+    # The tile describes a job: one running now, or one done and waiting to be cleared.
+    def showing_job?
+      active? || state == 'done'
     end
 
     def seconds_left
@@ -78,13 +111,13 @@ class KioskPresenter
     end
 
     def filename
-      return nil unless active? && job.details_visible_to?(nil)
+      return nil unless showing_job? && job.details_visible_to?(nil)
 
       File.basename(job.filename.to_s, '.*').presence
     end
 
     def filament_label
-      materials = active? ? job.tools.map(&:material).compact_blank : []
+      materials = showing_job? ? job.tools.map(&:material).compact_blank : []
       materials = heads.map(&:material).compact_blank if materials.empty?
       materials.uniq.join(' · ').presence
     end
@@ -111,7 +144,7 @@ class KioskPresenter
 
   def tiles
     @tiles ||= @printers.map do |printer|
-      Tile.new(printer: printer, job: active_jobs[printer.id], outage_reason: outage_reasons[printer.id])
+      Tile.new(printer: printer, job: jobs[printer.id], outage_reason: outage_reasons[printer.id])
     end
   end
 
@@ -131,11 +164,10 @@ class KioskPresenter
     end
   end
 
-  def active_jobs
-    @active_jobs ||= Job.active
-                        .where(printer_id: @printers.map(&:id))
-                        .includes(:tools)
-                        .order(:started_at)
-                        .index_by(&:printer_id)
+  # The print running on each printer, or else its last print if that is still on the bed.
+  def jobs
+    @jobs ||= ActionableJobs.by_printer(@printers).tap do |by_printer|
+      ActiveRecord::Associations::Preloader.new(records: by_printer.values.compact, associations: :tools).call
+    end
   end
 end

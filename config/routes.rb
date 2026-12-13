@@ -11,6 +11,8 @@ Rails.application.routes.draw do
 
   get 'kiosk', to: 'kiosk#show', as: :kiosk
   get 'kiosk/board', to: 'kiosk#board', as: :kiosk_board
+  get 'kiosk/jobs/:id/clear', to: 'kiosk_clearances#new', as: :kiosk_clear
+  post 'kiosk/jobs/:id/clear', to: 'kiosk_clearances#create'
 
   get 'printers.json', to: 'status#printers'
   get 'jobs.json', to: 'status#jobs'
@@ -102,6 +104,7 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :kiosk_screensaver_images, path: 'settings/kiosk/images', only: %i[create destroy]
   resources :label_printers, path: 'settings/label_printers' do
     member do
       post :test_print

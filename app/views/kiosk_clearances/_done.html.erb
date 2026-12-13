@@ -1,0 +1,15 @@
+<% job = local_assigns.fetch(:job) %>
+<div class="kiosk-dialog-backdrop" data-action="click->kiosk#dismissDialog" data-kiosk-dialog-autoclose="5">
+  <div class="kiosk-dialog" role="dialog" aria-modal="true" aria-labelledby="kiosk_dialog_title">
+    <div class="kiosk-dialog-title" id="kiosk_dialog_title"><%= job.printer.name %> is clear</div>
+    <div class="kiosk-dialog-detail">
+      <% if job.clear_outcome == 'success' %>
+        <%= receipt_printed ? 'Your receipt is printing.' : 'Cleared.' %>
+        <% if Setting.kiosk_clear_location.present? %><div class="kiosk-dialog-location">Take it to: <%= Setting.kiosk_clear_location %></div><% end %>
+      <% else %>
+        Marked failed: <%= Job::CLEAR_FAILURE_REASONS.fetch(job.clear_failure_reason, job.clear_failure_reason) %>.
+      <% end %>
+    </div>
+    <button type="button" class="kiosk-dialog-btn kiosk-dialog-btn--cancel" data-action="kiosk#closeDialog">Done</button>
+  </div>
+</div>

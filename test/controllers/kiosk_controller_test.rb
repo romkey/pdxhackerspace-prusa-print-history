@@ -1,6 +1,10 @@
 require 'test_helper'
 
 class KioskControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    jobs(:finished_old).update!(cleared_at: 40.days.ago)
+  end
+
   test 'the shop network sees one tile per printer in a two-column board sized to fit' do
     get kiosk_path
 
@@ -33,7 +37,7 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test 'an out of service printer is yellow and says why' do
+  test 'an out of service printer is black and says why' do
     PrinterServiceLog.take_out_of_service!(printer: printers(:prusa_xl), user: users(:viewer), reason: 'Nozzle clog')
 
     get kiosk_path
@@ -77,6 +81,43 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     get kiosk_path
 
     assert_select '.kiosk-tile-detail', text: 'dragon', count: 0
+  end
+
+  test 'a finished print waiting on the bed opens the clear dialog when tapped' do
+    job = jobs(:finished_old)
+    job.update!(cleared_at: nil, owner: nil)
+
+    get kiosk_path
+
+    tile = "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mini), :kiosk)}"
+    assert_select "#{tile}.kiosk-tile--done.kiosk-tile--unclaimed-done[data-kiosk-clear-url=?]",
+                  kiosk_clear_path(job) do
+      assert_select '.kiosk-tile-callout', text: 'Done'
+      assert_select '.kiosk-tile-time-label', text: 'tap to clear'
+      assert_select '.kiosk-tile-claim', text: 'Unclaimed'
+    end
+    assert_select "#{tile}[data-kiosk-idle='false']"
+    assert_select 'turbo-frame#kiosk_dialog[data-kiosk-target="dialog"]'
+    assert_select '.kiosk-screensaver[hidden]'
+  end
+
+  test 'idle printers are marked idle for the screensaver, which gets the uploaded images' do
+    image = KioskScreensaverImage.create!(image: { io: StringIO.new('png'), filename: 'cat.png',
+                                                   content_type: 'image/png' })
+
+    get kiosk_path
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mini), :kiosk)}[data-kiosk-idle='true']"
+    urls = JSON.parse(css_select('#kiosk_board').first['data-kiosk-screensaver-images'])
+
+    assert_equal 1, urls.size
+    assert_includes urls.first, image.image.filename.to_s
+  end
+
+  test 'a print needing attention gets the attention state' do
+    get kiosk_path
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mk4), :kiosk)}.kiosk-tile--attention"
   end
 
   test 'visitors from outside the shop network must sign in' do

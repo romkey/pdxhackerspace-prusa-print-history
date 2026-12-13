@@ -22,12 +22,12 @@
   --kiosk-green: #15803d;
   --kiosk-white: #f4f4f5;
   --kiosk-amber: #f59e0b;
-  --kiosk-yellow: #facc15;
   --kiosk-orange: #f97316;
   --kiosk-blue: #2563eb;
   --kiosk-red: #dc2626;
   --kiosk-magenta: #c026d3;
   --kiosk-gray: #27272a;
+  --kiosk-cyan: #0e7490;
 
   display: flex;
   flex-direction: column;
@@ -145,10 +145,12 @@
   &--available { background: var(--kiosk-green); color: #fff; }
   &--busy { background: var(--kiosk-white); color: #09090b; }
   &--paused { background: var(--kiosk-blue); color: #fff; }
-  &--attention { background: var(--kiosk-orange); color: #09090b; }
+  // Someone has to go to the printer: flash hard between orange and white.
+  &--attention { background: var(--kiosk-orange); color: #09090b; animation: kiosk-attention 0.8s steps(1) infinite; }
   &--error { background: var(--kiosk-red); color: #fff; animation: kiosk-pulse 2s ease-in-out infinite; }
   &--claim { background: var(--kiosk-magenta); color: #fff; animation: kiosk-pulse 1.2s ease-in-out infinite; }
-  &--out-of-service { background: var(--kiosk-yellow); color: #09090b; }
+  &--done { background: var(--kiosk-cyan); color: #fff; }
+  &--out-of-service { background: #000; color: #fff; border-color: #fff; }
   &--offline { background: var(--kiosk-gray); color: #a1a1aa; border-color: #3f3f46; }
 
   // An unclaimed print on a printer that enforces claims will be paused soon: ring it in
@@ -157,6 +159,20 @@
     border-width: 0.9vh;
     animation: kiosk-claim-ring 1.2s ease-in-out infinite;
   }
+
+  // A finished print nobody claimed: a slow, gentle breath so it's noticed without nagging.
+  &--unclaimed-done { animation: kiosk-breathe 3s ease-in-out infinite; }
+
+  &--clearable { cursor: pointer; }
+}
+
+@keyframes kiosk-attention {
+  0%, 100% { background: var(--kiosk-orange); color: #09090b; border-color: #fff; }
+  50% { background: #fff; color: #09090b; border-color: var(--kiosk-orange); }
+}
+
+@keyframes kiosk-breathe {
+  50% { filter: brightness(1.35); }
 }
 
 @keyframes kiosk-pulse {
@@ -172,6 +188,8 @@
   .kiosk-tile--error,
   .kiosk-tile--claim { animation: none; border-color: #fff; }
   .kiosk-tile--claim-enforced:not(.kiosk-tile--claim) { animation: none; border-color: var(--kiosk-magenta); }
+  .kiosk-tile--attention { animation: none; border-color: #fff; border-width: 0.9vh; }
+  .kiosk-tile--unclaimed-done { animation: none; }
 }
 
 .kiosk-tile-info {
@@ -300,4 +318,136 @@
   height: max(0.6vh, 5px);
   background: currentcolor;
   opacity: 0.6;
+}
+
+// --- clear dialog (tap a tile with a print to clear) -------------------------------------
+
+.kiosk-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 75%);
+}
+
+.kiosk-dialog {
+  width: min(70vw, 1100px);
+  max-height: 94vh;
+  overflow: auto;
+  padding: 3vh 3vw;
+  border-radius: 2vh;
+  background: #18181b;
+  border: 2px solid #52525b;
+  color: #f4f4f5;
+  line-height: 1.2;
+}
+
+.kiosk-dialog-title {
+  font-size: 5vh;
+  font-weight: 800;
+}
+
+.kiosk-dialog-detail {
+  margin-top: 1vh;
+  font-size: 3vh;
+  color: #d4d4d8;
+}
+
+.kiosk-dialog-location {
+  margin-top: 1vh;
+  font-size: 4vh;
+  font-weight: 700;
+  color: #fff;
+}
+
+.kiosk-dialog-error {
+  margin-top: 2vh;
+  padding: 1.2vh 1.2vw;
+  border-radius: 1vh;
+  background: var(--kiosk-red);
+  color: #fff;
+  font-size: 2.8vh;
+  font-weight: 600;
+}
+
+.kiosk-dialog-form {
+  margin: 0;
+}
+
+// Big touch targets: these are pressed by a finger, often a gloved one.
+.kiosk-dialog-btn {
+  display: block;
+  width: 100%;
+  min-height: 9vh;
+  padding: 1.5vh 1.5vw;
+  border: 0;
+  border-radius: 1.4vh;
+  font-size: 3.4vh;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.6; }
+
+  &--primary {
+    margin-top: 3vh;
+    min-height: 13vh;
+    font-size: 5vh;
+    background: var(--kiosk-green);
+    color: #fff;
+  }
+
+  &--failure {
+    background: transparent;
+    color: #fecaca;
+    border: 0.4vh solid var(--kiosk-red);
+  }
+
+  &--cancel {
+    margin-top: 3vh;
+    background: #3f3f46;
+    color: #fff;
+  }
+}
+
+.kiosk-dialog-note {
+  margin-top: 1vh;
+  font-size: 2.4vh;
+  color: #a1a1aa;
+}
+
+.kiosk-dialog-label {
+  margin-top: 3.5vh;
+  font-size: 2.8vh;
+  color: #d4d4d8;
+}
+
+.kiosk-dialog-failures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5vh 1.5vw;
+  margin-top: 1.2vh;
+}
+
+// --- screensaver (every printer idle) ------------------------------------------------------
+
+.kiosk-screensaver {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: #000;
+
+  &[hidden] { display: none; }
+}
+
+.kiosk-screensaver-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 45vw;
+  max-height: 45vh;
+  will-change: transform;
 }

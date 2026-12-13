@@ -25,6 +25,7 @@ class Setting < ApplicationRecord
     delete_job_history
     job_history_retention_months
     training_topics
+    kiosk_clear_location
     ha_last_polled_at
     ha_last_error
     ha_last_status
@@ -137,6 +138,15 @@ class Setting < ApplicationRecord
 
   def self.training_topics=(value)
     set(:training_topics, TrainingTopics.normalize(value).join("\n"))
+  end
+
+  # Where the kiosk's "Clear to …" button says a cleared print goes, e.g. "Pickup shelf".
+  def self.kiosk_clear_location
+    fetch(:kiosk_clear_location)
+  end
+
+  def self.kiosk_clear_location=(value)
+    set(:kiosk_clear_location, value.to_s.strip.presence)
   end
 
   def self.positive_integer_for(key, default)

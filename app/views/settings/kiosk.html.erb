@@ -1,0 +1,63 @@
+<%= render 'settings/header', title: 'Kiosk',
+                              description: 'The touchscreen board at /kiosk: where cleared prints go, ' \
+                                           'and the pictures it shows while every printer is idle.' %>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <%= form_with url: settings_section_path('kiosk'), method: :patch, local: true do |f| %>
+      <div class="h-section-label">Clearing prints</div>
+      <div class="mb-3">
+        <%= label_tag 'settings[kiosk_clear_location]', 'Location for cleared prints', class: 'form-label' %>
+        <%= text_field_tag 'settings[kiosk_clear_location]', Setting.kiosk_clear_location,
+                           class: 'form-control', placeholder: 'Pickup shelf' %>
+        <div class="form-text">
+          Tapping a finished print on the kiosk offers “Clear to <%= Setting.kiosk_clear_location.presence || 'this location' %>”,
+          which clears it and prints a receipt on the default label printer.
+        </div>
+      </div>
+
+      <%= f.submit 'Save', class: 'btn btn-primary' %>
+    <% end %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div class="h-section-label">Screensaver images</div>
+    <div class="text-13 text-secondary mb-3">
+      When every printer is idle the kiosk alternates a minute of screensaver with a minute of the board.
+      Each screensaver minute floats one of these pictures, picked at random, around the screen.
+      With no pictures, the board stays up.
+    </div>
+
+    <% if @screensaver_images.any? %>
+      <div class="d-flex flex-wrap gap-3 mb-3">
+        <% @screensaver_images.each do |screensaver_image| %>
+          <div class="text-center" style="width: 140px">
+            <%= image_tag screensaver_image.display_image, alt: screensaver_image.image.filename.to_s,
+                                                          class: 'img-thumbnail d-block mb-1',
+                                                          style: 'width: 140px; height: 105px; object-fit: contain' %>
+            <div class="text-12 text-secondary text-truncate" title="<%= screensaver_image.image.filename %>">
+              <%= screensaver_image.image.filename %>
+            </div>
+            <%= button_to 'Remove', kiosk_screensaver_image_path(screensaver_image), method: :delete,
+                                    class: 'btn btn-outline-secondary btn-sm mt-1',
+                                    form: { data: { turbo_confirm: 'Remove this image from the screensaver?' } } %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="text-13 text-secondary mb-3">No images yet.</div>
+    <% end %>
+
+    <%= form_with url: kiosk_screensaver_images_path, method: :post, local: true, multipart: true do |f| %>
+      <div class="d-flex gap-2 align-items-center">
+        <%= file_field_tag 'images[]', multiple: true, accept: KioskScreensaverImage::CONTENT_TYPES.join(','),
+                                       class: 'form-control form-control-sm', style: 'max-width: 28rem',
+                                       'aria-label': 'Images to add' %>
+        <%= f.submit 'Upload', class: 'btn btn-outline-secondary btn-sm' %>
+      </div>
+      <div class="form-text">PNG, JPEG, GIF or WebP, up to 20 MB each.</div>
+    <% end %>
+  </div>
+</div>

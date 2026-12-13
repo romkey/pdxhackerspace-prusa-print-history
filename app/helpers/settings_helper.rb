@@ -6,6 +6,7 @@ module SettingsHelper
   SETTINGS_NAV = {
     'General' => [
       SettingsNavItem.new('general', 'Dashboard and footer', 'layout-text-window', []),
+      SettingsNavItem.new('kiosk', 'Kiosk', 'display', []),
       SettingsNavItem.new('retention', 'Data retention', 'archive', [])
     ],
     'Members' => [

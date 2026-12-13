@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -155,6 +155,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
     t.index ["private"], name: "index_jobs_on_private"
     t.index ["started_at"], name: "index_jobs_on_started_at"
     t.index ["status"], name: "index_jobs_on_status"
+  end
+
+  create_table "kiosk_screensaver_images", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_kiosk_screensaver_images_on_created_at"
   end
 
   create_table "label_printers", force: :cascade do |t|

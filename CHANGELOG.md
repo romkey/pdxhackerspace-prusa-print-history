@@ -12,11 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Screensaver timing. Under **Settings → Kiosk**, set how many idle minutes pass before the first screensaver, how
   long each screensaver runs, and how long the board shows between screensavers. Each defaults to one minute, as
   before.
-
-### Added
-
+- A screensaver status line on **Settings → Kiosk** says whether the screensaver would run right now, and if not,
+  why: no images, all images paused, or which printers are keeping the board up and what they're doing.
+- Pause a screensaver image without deleting it: untick **Use** under it on **Settings → Kiosk**. New uploads start in
+  use.
 - Clearing instructions. Under **Settings → Kiosk**, write a message saying where a cleared print goes or how to take
   it off the bed. It appears in the kiosk's clear dialog and above the clear buttons on a print's page.
+
+### Fixed
+
+- The kiosk screensaver now runs when a printer is offline or out of service with a print still on its bed. Those
+  printers count as idle; only an available printer with a print waiting to be cleared keeps the board up.
 
 ## [0.30.0] - 2026-12-13
 

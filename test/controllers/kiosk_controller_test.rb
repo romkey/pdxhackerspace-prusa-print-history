@@ -114,6 +114,15 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     assert_includes urls.first, image.image.filename.to_s
   end
 
+  test 'paused screensaver images are left out' do
+    KioskScreensaverImage.create!(enabled: false, image: { io: StringIO.new('png'), filename: 'off.png',
+                                                           content_type: 'image/png' })
+
+    get kiosk_path
+
+    assert_empty JSON.parse(css_select('#kiosk_board').first['data-kiosk-screensaver-images'])
+  end
+
   test 'the board carries the screensaver timing in seconds' do
     Setting.screensaver_delay_minutes = 10
     Setting.screensaver_gap_minutes = 30

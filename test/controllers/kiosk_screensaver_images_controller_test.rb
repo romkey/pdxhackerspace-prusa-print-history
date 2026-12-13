@@ -29,6 +29,38 @@ class KioskScreensaverImagesControllerTest < ActionDispatch::IntegrationTest
     assert_match(/notes\.txt/, flash[:alert])
   end
 
+  test 'admins pause an image and turn it back on' do
+    login_as(users(:admin))
+    image = KioskScreensaverImage.create!(image: { io: StringIO.new('png'), filename: 'cat.png',
+                                                   content_type: 'image/png' })
+
+    assert image.enabled?, 'images start in use'
+
+    patch kiosk_screensaver_image_path(image), params: { enabled: '0' }
+
+    assert_redirected_to settings_section_path('kiosk')
+    assert_not image.reload.enabled?
+
+    get settings_section_path('kiosk')
+
+    assert_select "input[type=checkbox]##{ActionView::RecordIdentifier.dom_id(image, :enabled)}:not([checked])"
+
+    patch kiosk_screensaver_image_path(image), params: { enabled: %w[0 1] }
+
+    assert image.reload.enabled?
+  end
+
+  test 'only admins can pause an image' do
+    login_as(users(:viewer))
+    image = KioskScreensaverImage.create!(image: { io: StringIO.new('png'), filename: 'cat.png',
+                                                   content_type: 'image/png' })
+
+    patch kiosk_screensaver_image_path(image), params: { enabled: '0' }
+
+    assert_response :forbidden
+    assert image.reload.enabled?
+  end
+
   test 'admins remove an image' do
     login_as(users(:admin))
     image = KioskScreensaverImage.create!(image: { io: StringIO.new('png'), filename: 'cat.png',

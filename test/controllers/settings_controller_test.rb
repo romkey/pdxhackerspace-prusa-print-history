@@ -254,4 +254,15 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal [15, 3, 20], minutes
   end
+
+  test 'the kiosk page says what is holding the screensaver up' do
+    login_as(users(:admin))
+
+    get settings_section_path('kiosk')
+
+    assert_select '#screensaver_status', text: /Not running now/ do
+      assert_select 'li', text: 'No images uploaded yet.'
+      assert_select 'li', text: /#{printers(:prusa_xl).name}: printing/
+    end
+  end
 end

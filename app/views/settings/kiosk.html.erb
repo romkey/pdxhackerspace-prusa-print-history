@@ -39,7 +39,36 @@
       When every printer is idle, the board stays up for a while, then the screensaver floats one of the pictures
       below, picked at random, around the screen. After it runs, the board comes back for a while before the next
       one. A touch, or any printer starting a print, brings the board back and starts the wait over.
-      With no pictures, the board stays up.
+      Untick “Use” under a picture to leave it out without deleting it. With no pictures in use, the board stays up.
+    </div>
+
+    <% status = @screensaver_status %>
+    <div class="border rounded p-2 mb-3 text-13" id="screensaver_status">
+      <% if status.ready? %>
+        <span class="status-dot status-success me-1"></span>
+        <span class="fw-medium">Ready.</span>
+        Every printer is idle, so the kiosk starts the screensaver after
+        <%= pluralize(Setting.screensaver_delay_minutes, 'minute') %> without a touch.
+      <% else %>
+        <span class="status-dot status-warning me-1"></span>
+        <span class="fw-medium">Not running now.</span>
+        <ul class="mb-0 mt-1 ps-4">
+          <% if status.total_images.zero? %>
+            <li>No images uploaded yet.</li>
+          <% elsif status.enabled_images.zero? %>
+            <li><%= status.total_images == 1 ? 'The only image is' : "All #{status.total_images} images are" %> paused; tick “Use” on one below.</li>
+          <% end %>
+          <% if status.no_printers? %>
+            <li>No printers are set up.</li>
+          <% end %>
+          <% status.blockers.each do |blocker| %>
+            <li><span class="fw-medium"><%= blocker.printer_name %></span>: <%= blocker.reason %></li>
+          <% end %>
+        </ul>
+      <% end %>
+      <div class="text-12 text-secondary mt-1">
+        As of loading this page. The kiosk also holds off while its board is out of date or the clear dialog is open.
+      </div>
     </div>
 
     <%= form_with url: settings_section_path('kiosk'), method: :patch, local: true, class: 'mb-4' do |f| %>
@@ -69,11 +98,22 @@
         <% @screensaver_images.each do |screensaver_image| %>
           <div class="text-center" style="width: 140px">
             <%= image_tag screensaver_image.display_image, alt: screensaver_image.image.filename.to_s,
-                                                          class: 'img-thumbnail d-block mb-1',
+                                                          class: "img-thumbnail d-block mb-1#{' opacity-50' unless screensaver_image.enabled?}",
                                                           style: 'width: 140px; height: 105px; object-fit: contain' %>
             <div class="text-12 text-secondary text-truncate" title="<%= screensaver_image.image.filename %>">
               <%= screensaver_image.image.filename %>
             </div>
+            <%= form_with url: kiosk_screensaver_image_path(screensaver_image), method: :patch, local: true,
+                          class: 'form-check d-inline-block text-13 mt-1 mb-0',
+                          data: { controller: 'auto-submit' } do %>
+              <% checkbox_id = dom_id(screensaver_image, :enabled) %>
+              <%= hidden_field_tag 'enabled', '0', id: nil %>
+              <%= check_box_tag 'enabled', '1', screensaver_image.enabled?,
+                                id: checkbox_id, class: 'form-check-input',
+                                data: { action: 'change->auto-submit#submit' } %>
+              <%= label_tag checkbox_id, 'Use', class: 'form-check-label' %>
+              <noscript><%= submit_tag 'Save', class: 'btn btn-outline-secondary btn-sm ms-1' %></noscript>
+            <% end %>
             <%= button_to 'Remove', kiosk_screensaver_image_path(screensaver_image), method: :delete,
                                     class: 'btn btn-outline-secondary btn-sm mt-1',
                                     form: { data: { turbo_confirm: 'Remove this image from the screensaver?' } } %>

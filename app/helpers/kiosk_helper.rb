@@ -20,7 +20,7 @@ module KioskHelper
 
   # The screensaver's pictures, as URLs the page can load (see kiosk_controller.js).
   def kiosk_screensaver_urls
-    KioskScreensaverImage.ordered.with_attached_image.map { |image| url_for(image.display_image) }
+    KioskScreensaverImage.enabled.ordered.with_attached_image.map { |image| url_for(image.display_image) }
   end
 
   def kiosk_epoch_ms(time)

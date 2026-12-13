@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-13
+
 ### Added
 
 - Screensaver timing. Under **Settings → Kiosk**, set how many idle minutes pass before the first screensaver, how

@@ -9,8 +9,9 @@ class KioskScreensaverStatus
     @presenter = presenter
   end
 
+  # Like the kiosk, which needs at least one tile, all of them idle.
   def ready?
-    enabled_images.positive? && blockers.empty?
+    enabled_images.positive? && !no_printers? && blockers.empty?
   end
 
   def enabled_images

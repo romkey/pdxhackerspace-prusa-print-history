@@ -54,4 +54,12 @@ class KioskScreensaverStatusTest < ActiveSupport::TestCase
     assert_not reasons.key?(printers(:prusa_xl).name)
     assert_equal 'error, waiting to be cleared', reasons[printers(:prusa_mini).name]
   end
+
+  test 'no printers is not ready' do
+    add_image
+    status = KioskScreensaverStatus.new(presenter: KioskPresenter.new(printers: Printer.none))
+
+    assert_predicate status, :no_printers?
+    assert_not status.ready?
+  end
 end

@@ -239,4 +239,19 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select 'textarea[name=?]', 'settings[clear_instructions]', text: 'Shelf by the door.'
   end
+
+  test 'admins can set the screensaver timing' do
+    login_as(users(:admin))
+    get settings_section_path('kiosk')
+
+    assert_select 'input[type=number][name=?][value=?]', 'settings[screensaver_delay_minutes]', '1'
+
+    patch settings_section_path('kiosk'), params: {
+      settings: { screensaver_delay_minutes: '15', screensaver_duration_minutes: '3', screensaver_gap_minutes: '20' }
+    }
+
+    minutes = %i[delay duration gap].map { |name| Setting.public_send(:"screensaver_#{name}_minutes") }
+
+    assert_equal [15, 3, 20], minutes
+  end
 end

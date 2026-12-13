@@ -11,6 +11,7 @@ class SettingsController < ApplicationController
     prusa_untrained_message prusa_trained_account_message
     enforce_claims enforce_claims_webhook_url claim_hold_max_pauses enforce_filament_types training_topics
     kiosk_clear_location clear_instructions kiosk_tile_styles
+    screensaver_delay_minutes screensaver_duration_minutes screensaver_gap_minutes
   ].concat(ApiSettings::KEYS.map(&:to_sym)).freeze
 
   def show

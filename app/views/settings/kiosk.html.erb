@@ -34,12 +34,35 @@
 
 <div class="card">
   <div class="card-body">
-    <div class="h-section-label">Screensaver images</div>
+    <div class="h-section-label">Screensaver</div>
     <div class="text-13 text-secondary mb-3">
-      When every printer is idle the kiosk alternates a minute of screensaver with a minute of the board.
-      Each screensaver minute floats one of these pictures, picked at random, around the screen.
+      When every printer is idle, the board stays up for a while, then the screensaver floats one of the pictures
+      below, picked at random, around the screen. After it runs, the board comes back for a while before the next
+      one. A touch, or any printer starting a print, brings the board back and starts the wait over.
       With no pictures, the board stays up.
     </div>
+
+    <%= form_with url: settings_section_path('kiosk'), method: :patch, local: true, class: 'mb-4' do |f| %>
+      <div class="row g-3 mb-3">
+        <% [['screensaver_delay_minutes', 'Start after', 'Idle minutes before the first screensaver.'],
+            ['screensaver_duration_minutes', 'Run for', 'Minutes each screensaver runs.'],
+            ['screensaver_gap_minutes', 'Then wait', 'Minutes of board between screensavers.']].each do |key, label, help| %>
+          <div class="col-sm-4">
+            <%= label_tag "settings[#{key}]", label, class: 'form-label' %>
+            <div class="input-group input-group-sm">
+              <%= number_field_tag "settings[#{key}]", Setting.public_send(key),
+                                   min: 1, max: KioskSettings::SCREENSAVER_MAX_MINUTES, step: 1,
+                                   class: 'form-control', required: true %>
+              <span class="input-group-text">min</span>
+            </div>
+            <div class="form-text"><%= help %></div>
+          </div>
+        <% end %>
+      </div>
+      <%= f.submit 'Save timing', class: 'btn btn-outline-secondary btn-sm' %>
+    <% end %>
+
+    <div class="h-section-label">Screensaver images</div>
 
     <% if @screensaver_images.any? %>
       <div class="d-flex flex-wrap gap-3 mb-3">

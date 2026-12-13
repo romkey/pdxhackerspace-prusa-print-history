@@ -114,6 +114,17 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     assert_includes urls.first, image.image.filename.to_s
   end
 
+  test 'the board carries the screensaver timing in seconds' do
+    Setting.screensaver_delay_minutes = 10
+    Setting.screensaver_gap_minutes = 30
+
+    get kiosk_path
+
+    timing = JSON.parse(css_select('#kiosk_board').first['data-kiosk-screensaver-timing'])
+
+    assert_equal({ 'delay' => 600, 'duration' => 60, 'gap' => 1800 }, timing)
+  end
+
   test 'a print needing attention gets the attention state, flashing by default' do
     get kiosk_path
 

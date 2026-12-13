@@ -1,7 +1,8 @@
 <% presenter = local_assigns.fetch(:presenter) %>
 <main id="kiosk_board" class="kiosk-board" style="--kiosk-rows: <%= presenter.rows %>"
       data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>"
-      data-kiosk-screensaver-images="<%= kiosk_screensaver_urls.to_json %>">
+      data-kiosk-screensaver-images="<%= kiosk_screensaver_urls.to_json %>"
+      data-kiosk-screensaver-timing="<%= Setting.screensaver_timing.to_json %>">
   <% if presenter.tiles.any? %>
     <% presenter.tiles.each do |tile| %>
       <%= render 'kiosk/tile', tile: tile %>

@@ -24,6 +24,18 @@ class KioskClearancesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'the dialog shows the clearing instructions when set' do
+    get kiosk_clear_path(@job)
+
+    assert_select '.kiosk-dialog-instructions', count: 0
+
+    Setting.clear_instructions = "Flex the sheet.\n\nShelf by the door."
+    get kiosk_clear_path(@job)
+
+    assert_select '.kiosk-dialog-instructions p', count: 2
+    assert_select '.kiosk-dialog-instructions', text: /Shelf by the door/
+  end
+
   test 'clearing to the location clears the print and prints a receipt' do
     printed = nil
     JobLabelPrintService.stub(:call, lambda { |job:, label_printer:|

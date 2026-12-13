@@ -155,6 +155,14 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     assert_select '[data-controller=?]', 'clear-print-form'
   end
 
+  test 'show puts the clearing instructions above the clear print forms' do
+    Setting.clear_instructions = 'Put it on the pickup shelf.'
+
+    get job_path(@job)
+
+    assert_select '[data-controller=?] > div.text-13', 'clear-print-form', text: 'Put it on the pickup shelf.'
+  end
+
   test 'show renders timeline progress bar using estimated finish for active jobs' do
     freeze_time do
       @job.update!(

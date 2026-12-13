@@ -16,6 +16,17 @@
         </div>
       </div>
 
+      <div class="mb-3">
+        <%= label_tag 'settings[clear_instructions]', 'Clearing instructions', class: 'form-label' %>
+        <%= text_area_tag 'settings[clear_instructions]', Setting.clear_instructions,
+                          class: 'form-control', rows: 3,
+                          placeholder: 'Flex the sheet to pop the print off, then put it on the pickup shelf by the door.' %>
+        <div class="form-text">
+          Where a cleared print goes or how to clear it. Shown in the kiosk's clear dialog and above the clear
+          buttons on a print's page. Leave blank to show nothing.
+        </div>
+      </div>
+
       <%= f.submit 'Save', class: 'btn btn-primary' %>
     <% end %>
   </div>

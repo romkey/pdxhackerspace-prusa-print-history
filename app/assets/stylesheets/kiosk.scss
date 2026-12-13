@@ -370,6 +370,18 @@
   color: #fff;
 }
 
+.kiosk-dialog-instructions {
+  margin-top: 2vh;
+  padding: 1.5vh 1.5vw;
+  border-left: 0.6vh solid var(--kiosk-green);
+  background: #27272a;
+  font-size: 3vh;
+  color: #fff;
+
+  p { margin: 0; }
+  p + p { margin-top: 1vh; }
+}
+
 .kiosk-dialog-error {
   margin-top: 2vh;
   padding: 1.2vh 1.2vw;

@@ -6,6 +6,10 @@
 <% detail_id = dom_id(job, :clear_failure_detail) %>
 
 <div data-controller="clear-print-form">
+  <% if Setting.clear_instructions.present? %>
+    <div class="text-13 mb-3"><%= simple_format(Setting.clear_instructions, {}, wrapper_tag: 'div') %></div>
+  <% end %>
+
   <% if label_printers.any? %>
     <%= form_with url: clear_print_job_path(job), method: :post, local: true, class: 'mb-3' do %>
       <%= hidden_field_tag :outcome, 'success' %>

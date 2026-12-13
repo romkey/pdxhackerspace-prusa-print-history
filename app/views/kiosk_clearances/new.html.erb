@@ -11,6 +11,10 @@
             ].compact_blank.join(' · ') %>
       </div>
 
+      <% if Setting.clear_instructions.present? %>
+        <div class="kiosk-dialog-instructions"><%= simple_format(Setting.clear_instructions) %></div>
+      <% end %>
+
       <% if error %>
         <div class="kiosk-dialog-error"><%= error %> The print was not cleared.</div>
       <% end %>

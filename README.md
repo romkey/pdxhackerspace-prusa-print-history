@@ -227,7 +227,9 @@ defaults** puts back the original look.
 On a touchscreen, tapping a tile with a finished (or errored) print still on the bed opens a
 dialog naming the printer: **Clear to *location*** clears it as a success and prints a receipt on
 the default label printer, and the failure buttons (Spaghetti, Printer jammed, Filament issue,
-Blobbed) clear it as failed. Set the location under **Settings → Kiosk**. The dialog closes itself
+Blobbed) clear it as failed. Set the location under **Settings → Kiosk**, along with optional
+clearing instructions (where cleared prints go, or how to get one off the bed), which the dialog
+and the clear buttons on a print's page both show. The dialog closes itself
 after a minute untouched.
 
 When every printer is idle (available, offline or out of service, with nothing left on a bed),

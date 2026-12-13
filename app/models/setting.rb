@@ -1,6 +1,7 @@
 class Setting < ApplicationRecord
   extend ApiSettings
   extend EnforcementSettings
+  extend KioskSettings
 
   DEFAULT_PRUSA_UNTRAINED_MESSAGE =
     "You don't appear to be trained on the Prusa printers. If you haven't completed training yet, " \
@@ -25,12 +26,10 @@ class Setting < ApplicationRecord
     delete_job_history
     job_history_retention_months
     training_topics
-    kiosk_clear_location
-    kiosk_tile_styles
     ha_last_polled_at
     ha_last_error
     ha_last_status
-  ].concat(ApiSettings::KEYS, EnforcementSettings::KEYS).freeze
+  ].concat(ApiSettings::KEYS, EnforcementSettings::KEYS, KioskSettings::KEYS).freeze
 
   validates :key, presence: true, uniqueness: true, inclusion: { in: KEYS }
 
@@ -139,28 +138,6 @@ class Setting < ApplicationRecord
 
   def self.training_topics=(value)
     set(:training_topics, TrainingTopics.normalize(value).join("\n"))
-  end
-
-  # Where the kiosk's "Clear to …" button says a cleared print goes, e.g. "Pickup shelf".
-  def self.kiosk_clear_location
-    fetch(:kiosk_clear_location)
-  end
-
-  def self.kiosk_clear_location=(value)
-    set(:kiosk_clear_location, value.to_s.strip.presence)
-  end
-
-  # Admin overrides of the kiosk tiles' colors and effects, by appearance (see
-  # KioskTileStyles). Stored as JSON; blank means the defaults.
-  def self.kiosk_tile_styles
-    JSON.parse(fetch(:kiosk_tile_styles).presence || '{}')
-  rescue JSON::ParserError
-    {}
-  end
-
-  def self.kiosk_tile_styles=(value)
-    styles = KioskTileStyles.sanitize(value)
-    set(:kiosk_tile_styles, styles.presence&.to_json)
   end
 
   def self.positive_integer_for(key, default)

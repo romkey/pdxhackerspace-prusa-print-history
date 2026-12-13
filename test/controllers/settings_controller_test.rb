@@ -228,4 +228,15 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal KioskTileStyles::DEFAULTS['busy'], KioskTileStyles.load['busy'].to_h
   end
+
+  test 'admins can set the clearing instructions' do
+    login_as(users(:admin))
+
+    patch settings_section_path('kiosk'), params: { settings: { clear_instructions: "  Shelf by the door.\n" } }
+
+    assert_equal 'Shelf by the door.', Setting.clear_instructions
+    get settings_section_path('kiosk')
+
+    assert_select 'textarea[name=?]', 'settings[clear_instructions]', text: 'Shelf by the door.'
+  end
 end

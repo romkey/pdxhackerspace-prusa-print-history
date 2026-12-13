@@ -10,7 +10,7 @@ class SettingsController < ApplicationController
     image_retention_months delete_job_history job_history_retention_months
     prusa_untrained_message prusa_trained_account_message
     enforce_claims enforce_claims_webhook_url claim_hold_max_pauses enforce_filament_types training_topics
-    kiosk_clear_location kiosk_tile_styles
+    kiosk_clear_location clear_instructions kiosk_tile_styles
   ].concat(ApiSettings::KEYS.map(&:to_sym)).freeze
 
   def show

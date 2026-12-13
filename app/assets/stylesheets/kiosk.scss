@@ -20,14 +20,10 @@
   --kiosk-bar-h: 8vh;
   --kiosk-gap: 1.2vh;
   --kiosk-green: #15803d;
-  --kiosk-white: #f4f4f5;
   --kiosk-amber: #f59e0b;
-  --kiosk-orange: #f97316;
-  --kiosk-blue: #2563eb;
   --kiosk-red: #dc2626;
   --kiosk-magenta: #c026d3;
   --kiosk-gray: #27272a;
-  --kiosk-cyan: #0e7490;
 
   display: flex;
   flex-direction: column;
@@ -141,17 +137,12 @@
   border: 0.5vh solid transparent;
   line-height: 1.1;
 
-  // One color per condition, so the state reads from across the room before any text does.
-  &--available { background: var(--kiosk-green); color: #fff; }
-  &--busy { background: var(--kiosk-white); color: #09090b; }
-  &--paused { background: var(--kiosk-blue); color: #fff; }
-  // Someone has to go to the printer: flash hard between orange and white.
-  &--attention { background: var(--kiosk-orange); color: #09090b; animation: kiosk-attention 0.8s steps(1) infinite; }
-  &--error { background: var(--kiosk-red); color: #fff; animation: kiosk-pulse 2s ease-in-out infinite; }
-  &--claim { background: var(--kiosk-magenta); color: #fff; animation: kiosk-pulse 1.2s ease-in-out infinite; }
-  &--done { background: var(--kiosk-cyan); color: #fff; }
-  &--out-of-service { background: #000; color: #fff; border-color: #fff; }
-  &--offline { background: var(--kiosk-gray); color: #a1a1aa; border-color: #3f3f46; }
+  // One look per condition, so the state reads from across the room before any text does.
+  // The colors and effect come from KioskTileStyles (Settings -> Kiosk) as inline custom
+  // properties plus a kiosk-fx--* class; the accent is the border.
+  background: var(--tile-bg, var(--kiosk-gray));
+  color: var(--tile-fg, #fff);
+  border-color: var(--tile-accent, transparent);
 
   // An unclaimed print on a printer that enforces claims will be paused soon: ring it in
   // magenta whatever its state color.
@@ -160,23 +151,27 @@
     animation: kiosk-claim-ring 1.2s ease-in-out infinite;
   }
 
-  // A finished print nobody claimed: a slow, gentle breath so it's noticed without nagging.
-  &--unclaimed-done { animation: kiosk-breathe 3s ease-in-out infinite; }
-
   &--clearable { cursor: pointer; }
 }
 
-@keyframes kiosk-attention {
-  0%, 100% { background: var(--kiosk-orange); color: #09090b; border-color: #fff; }
-  50% { background: #fff; color: #09090b; border-color: var(--kiosk-orange); }
-}
+// Tile effects (KioskTileStyles::EFFECTS). --tile-fx-duration is the intensity: shorter is
+// faster. A flash jumps between its two looks; a pulse and a glow ease.
+.kiosk-fx--flash { animation: kiosk-flash var(--tile-fx-duration, 1s) steps(1) infinite; }
+.kiosk-fx--pulse { animation: kiosk-pulse var(--tile-fx-duration, 2s) ease-in-out infinite; }
+.kiosk-fx--glow { animation: kiosk-glow var(--tile-fx-duration, 3s) ease-in-out infinite; }
 
-@keyframes kiosk-breathe {
-  50% { filter: brightness(1.35); }
+@keyframes kiosk-flash {
+  0%, 100% { background: var(--tile-bg); border-color: var(--tile-accent); }
+  50% { background: var(--tile-accent); border-color: var(--tile-bg); }
 }
 
 @keyframes kiosk-pulse {
-  50% { border-color: #fff; }
+  0%, 100% { border-color: var(--tile-bg); }
+  50% { border-color: var(--tile-accent); }
+}
+
+@keyframes kiosk-glow {
+  50% { filter: brightness(var(--tile-glow, 1.35)); }
 }
 
 @keyframes kiosk-claim-ring {
@@ -184,12 +179,25 @@
   50% { border-color: transparent; }
 }
 
+// Without motion the accent border stays up, so an effect still marks its tile.
 @media (prefers-reduced-motion: reduce) {
-  .kiosk-tile--error,
-  .kiosk-tile--claim { animation: none; border-color: #fff; }
+  .kiosk-fx--flash,
+  .kiosk-fx--pulse,
+  .kiosk-fx--glow { animation: none; }
+  .kiosk-tile.kiosk-fx--flash { border-width: 0.9vh; }
   .kiosk-tile--claim-enforced:not(.kiosk-tile--claim) { animation: none; border-color: var(--kiosk-magenta); }
-  .kiosk-tile--attention { animation: none; border-color: #fff; border-width: 0.9vh; }
-  .kiosk-tile--unclaimed-done { animation: none; }
+}
+
+// Settings -> Kiosk: a sample tile per state.
+.kiosk-swatch {
+  min-width: 11rem;
+  padding: 0.5rem 0.75rem;
+  border: 4px solid var(--tile-accent);
+  border-radius: 0.5rem;
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .kiosk-tile-info {

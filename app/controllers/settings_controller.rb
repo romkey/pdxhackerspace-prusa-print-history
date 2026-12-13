@@ -10,7 +10,7 @@ class SettingsController < ApplicationController
     image_retention_months delete_job_history job_history_retention_months
     prusa_untrained_message prusa_trained_account_message
     enforce_claims enforce_claims_webhook_url claim_hold_max_pauses enforce_filament_types training_topics
-    kiosk_clear_location
+    kiosk_clear_location kiosk_tile_styles
   ].concat(ApiSettings::KEYS.map(&:to_sym)).freeze
 
   def show
@@ -44,9 +44,14 @@ class SettingsController < ApplicationController
     when 'printers' then @printers = Printer.ordered.includes(:filament_rules)
     when 'prusa_connect' then @prusa_connect = PrusaConnectCredential.current
     when 'home_assistant' then @home_assistant = Setting.home_assistant_health
-    when 'kiosk' then @screensaver_images = KioskScreensaverImage.ordered.with_attached_image
+    when 'kiosk' then load_kiosk
     when 'training' then load_training
     end
+  end
+
+  def load_kiosk
+    @screensaver_images = KioskScreensaverImage.ordered.with_attached_image
+    @tile_styles = KioskTileStyles.load
   end
 
   def load_training

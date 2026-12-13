@@ -205,4 +205,27 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_empty Setting.training_topics
   end
+
+  test 'admins can set and reset kiosk tile colors and effects' do
+    login_as(users(:admin))
+    get settings_section_path('kiosk')
+
+    assert_select 'input[type=color][name=?][value=?]', 'settings[kiosk_tile_styles][attention][background]', '#f97316'
+    assert_select 'input[type=range][name=?][value=?]', 'settings[kiosk_tile_styles][error][intensity]', '4'
+
+    patch settings_section_path('kiosk'), params: {
+      settings: { kiosk_tile_styles: { busy: { background: '#ABCDEF', foreground: '#000000', accent: 'nope',
+                                               effect: 'glow', intensity: '3' } } }
+    }
+
+    assert_redirected_to settings_section_path('kiosk')
+    busy = KioskTileStyles.load['busy']
+
+    assert_equal ['#abcdef', '#000000', '#f4f4f5', 'glow', 3],
+                 [busy.background, busy.foreground, busy.accent, busy.effect, busy.intensity]
+
+    patch settings_section_path('kiosk'), params: { settings: { kiosk_tile_styles: '' } }
+
+    assert_equal KioskTileStyles::DEFAULTS['busy'], KioskTileStyles.load['busy'].to_h
+  end
 end

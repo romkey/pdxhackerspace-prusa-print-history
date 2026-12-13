@@ -5,6 +5,7 @@
     with data-kiosk-clear-url opens the clear dialog when tapped. %>
 <section id="<%= dom_id(printer, :kiosk) %>"
          class="<%= kiosk_tile_classes(tile) %>"
+         style="<%= tile.style.css_variables %>"
          data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>"
          data-kiosk-idle="<%= tile.idle? %>"
          <% if tile.clearable? %>data-kiosk-clear-url="<%= kiosk_clear_path(tile.job) %>"<% end %>>

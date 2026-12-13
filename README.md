@@ -218,6 +218,12 @@ and gray for offline. Unclaimed prints are flagged; on printers that enforce cla
 flashing magenta border, and an unclaimed finished print pulses gently. Small chips note
 ventilation and hardened or high-flow nozzles.
 
+Those are the defaults. Under **Settings → Kiosk → Tile colors and effects** an admin can set each
+state's background, text and accent (border) colors, and pick an effect (flash, pulse border or
+glow) with an intensity slider from 0 (no effect) to 10 (fastest). An unclaimed finished print
+has its own row. Changes reach the board the next time each printer is polled; **Reset to
+defaults** puts back the original look.
+
 On a touchscreen, tapping a tile with a finished (or errored) print still on the bed opens a
 dialog naming the printer: **Clear to *location*** clears it as a success and prints a receipt on
 the default label printer, and the failure buttons (Spaghetti, Printer jammed, Filament issue,

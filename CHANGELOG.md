@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-13
+
 ### Added
 
 - Choose how each kiosk tile state looks. **Settings → Kiosk → Tile colors and effects** lists every state (available,

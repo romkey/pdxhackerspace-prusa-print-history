@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Screensaver timing. Under **Settings → Kiosk**, set how many idle minutes pass before the first screensaver, how
+  long each screensaver runs, and how long the board shows between screensavers. Each defaults to one minute, as
+  before.
+
+### Added
+
 - Clearing instructions. Under **Settings → Kiosk**, write a message saying where a cleared print goes or how to take
   it off the bed. It appears in the kiosk's clear dialog and above the clear buttons on a print's page.
 

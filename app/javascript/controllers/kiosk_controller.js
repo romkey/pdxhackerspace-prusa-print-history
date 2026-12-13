@@ -19,9 +19,10 @@ import { Turbo } from '@hotwired/turbo-rails'
 // - Tapping a tile with a print to clear (data-kiosk-clear-url) loads the clear dialog into the
 //   #kiosk_dialog frame. It closes itself after dialogTimeout seconds untouched, and a result
 //   screen (data-kiosk-dialog-autoclose) after its own few seconds.
-// - While every tile is idle (data-kiosk-idle) and there are screensaver images, it alternates
-//   screensaverInterval seconds of board with the same of one image drifting around the screen.
-//   A touch, an open dialog or a stale board brings the board back.
+// - While every tile is idle (data-kiosk-idle) and there are screensaver images, it shows the
+//   board for `delay` seconds, then one image drifting around the screen for `duration`, then
+//   the board for `gap`, and repeats (data-kiosk-screensaver-timing, from Settings -> Kiosk). A
+//   touch, an open dialog or a stale board brings the board back and starts the delay over.
 export default class extends Controller {
   static targets = ['stream', 'clock', 'date', 'link', 'linkLabel', 'dialog', 'screensaver', 'screensaverImage']
   static values = {
@@ -33,7 +34,6 @@ export default class extends Controller {
     socketGrace: { type: Number, default: 300 },
     maxAge: { type: Number, default: 12 * 3600 },
     fetchTimeout: { type: Number, default: 15 },
-    screensaverInterval: { type: Number, default: 60 },
     dialogTimeout: { type: Number, default: 60 }
   }
 
@@ -292,6 +292,27 @@ export default class extends Controller {
     }
   }
 
+  // Seconds; see KioskSettings#screensaver_timing. Rides on #kiosk_board, so a change
+  // arrives with the next resync.
+  screensaverTiming() {
+    const fallback = { delay: 60, duration: 60, gap: 60 }
+    const board = this.element.querySelector('#kiosk_board')
+    try {
+      const timing = { ...fallback, ...JSON.parse(board?.dataset.kioskScreensaverTiming || '{}') }
+      return Object.values(timing).every((seconds) => Number(seconds) > 0) ? timing : fallback
+    } catch (_error) {
+      return fallback
+    }
+  }
+
+  // Whether the screensaver should be up, `elapsed` ms after the board went idle or was touched.
+  screensaverDue(elapsed) {
+    const { delay, duration, gap } = this.screensaverTiming()
+    if (elapsed < delay * 1000) return false
+
+    return (elapsed - delay * 1000) % ((duration + gap) * 1000) < duration * 1000
+  }
+
   allIdle() {
     const tiles = this.element.querySelectorAll('.kiosk-tile')
     return tiles.length > 0 && Array.from(tiles).every((tile) => tile.dataset.kioskIdle === 'true')
@@ -310,11 +331,9 @@ export default class extends Controller {
     }
 
     if (this.idleSince === null) this.idleSince = now
-    // A minute of board first (from going idle, or from the last touch), then a minute of
-    // screensaver, and so on.
+    // Counted from going idle, or from the last touch.
     const since = Math.max(this.idleSince, this.lastTouchAt)
-    const phase = Math.floor((now - since) / (this.screensaverIntervalValue * 1000)) % 2
-    if (phase === 1 && now >= this.saverSkipUntil) {
+    if (this.screensaverDue(now - since) && now >= this.saverSkipUntil) {
       this.showScreensaver(images)
     } else {
       this.hideScreensaver()
@@ -336,7 +355,7 @@ export default class extends Controller {
     image.onload = () => this.safely(() => this.startDrift())
     image.onerror = () => this.safely(() => {
       // A missing image would leave a black screen: show the board until the next turn.
-      this.saverSkipUntil = Date.now() + this.screensaverIntervalValue * 1000
+      this.saverSkipUntil = Date.now() + this.screensaverTiming().duration * 1000
       this.hideScreensaver()
     })
     image.style.visibility = 'hidden'

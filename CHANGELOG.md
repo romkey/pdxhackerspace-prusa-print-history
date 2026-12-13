@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-13
+
 ### Added
 
 - Clear prints from the kiosk touchscreen. Tap a printer whose print is done to open a dialog naming the printer:

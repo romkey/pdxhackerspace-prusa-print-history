@@ -39,8 +39,9 @@ class KioskPresenter
       KioskPresenter::STATE_LABELS.fetch(state)
     end
 
+    # A print left on an offline or out-of-service printer's bed still keeps the board up.
     def idle?
-      KioskPresenter::IDLE_STATES.include?(state)
+      KioskPresenter::IDLE_STATES.include?(state) && !clearable?
     end
 
     # The last print finished and is still on the bed.

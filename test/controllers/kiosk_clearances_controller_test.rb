@@ -85,14 +85,14 @@ class KioskClearancesControllerTest < ActionDispatch::IntegrationTest
     @job.update!(cleared_at: 1.minute.ago)
     get kiosk_clear_path(@job)
 
-    assert_response :conflict
-    assert_select '.kiosk-dialog-detail', text: 'This print has already been cleared.'
+    assert_response :success
+    assert_select 'turbo-frame#kiosk_dialog .kiosk-dialog-detail', text: 'This print has already been cleared.'
 
     running = jobs(:orphaned_active)
     running.update!(status: 'printing')
     post kiosk_clear_path(running), params: { outcome: 'success' }
 
-    assert_response :conflict
+    assert_response :unprocessable_content
     assert_not_predicate running.reload, :cleared?
   end
 

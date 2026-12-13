@@ -142,7 +142,7 @@ class KioskPresenterTest < ActiveSupport::TestCase
     tile = tile_for(printers(:prusa_mini))
 
     assert_equal 'out-of-service', tile.state
-    assert tile.idle?
+    assert_not tile.idle?
     assert tile.clearable?
   end
 

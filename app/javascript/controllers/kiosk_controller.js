@@ -340,8 +340,13 @@ export default class extends Controller {
       this.hideScreensaver()
     })
     image.style.visibility = 'hidden'
-    image.src = url
     this.screensaverTarget.hidden = false
+    // Reassigning the src a picture already has may fire no load event, so start it here.
+    if (image.getAttribute('src') === url && image.complete && image.naturalWidth > 0) {
+      this.startDrift()
+    } else {
+      image.src = url
+    }
   }
 
   hideScreensaver() {

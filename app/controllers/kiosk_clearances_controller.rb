@@ -38,7 +38,8 @@ class KioskClearancesController < ApplicationController
     return head(:forbidden) unless can_clear_prints?
     return if @job.clearable? && KioskPresenter::CLEARABLE_STATUSES.include?(@job.status)
 
-    render :gone, status: :conflict
+    # Frames paint a 200 for the dialog load; a rejected form submission needs a 422.
+    render :gone, status: request.get? ? :ok : :unprocessable_content
   end
 
   def outcome

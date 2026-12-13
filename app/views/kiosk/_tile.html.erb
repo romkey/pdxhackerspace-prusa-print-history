@@ -1,10 +1,13 @@
 <% tile = local_assigns.fetch(:tile) %>
 <% printer = tile.printer %>
 <%# data-kiosk-server-now lets the page correct for a Pi whose clock has drifted; it is read
-    and removed each time a tile arrives. %>
+    and removed each time a tile arrives. data-kiosk-idle feeds the screensaver, and a tile
+    with data-kiosk-clear-url opens the clear dialog when tapped. %>
 <section id="<%= dom_id(printer, :kiosk) %>"
-         class="kiosk-tile kiosk-tile--<%= tile.state %><%= ' kiosk-tile--claim-enforced' if tile.claim_enforced? %>"
-         data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>">
+         class="<%= kiosk_tile_classes(tile) %>"
+         data-kiosk-server-now="<%= kiosk_epoch_ms(Time.current) %>"
+         data-kiosk-idle="<%= tile.idle? %>"
+         <% if tile.clearable? %>data-kiosk-clear-url="<%= kiosk_clear_path(tile.job) %>"<% end %>>
   <div class="kiosk-tile-info">
     <div class="kiosk-tile-head">
       <div class="kiosk-tile-name"><%= printer.name %></div>
@@ -21,7 +24,10 @@
     <% if tile.claim_note %>
       <div class="kiosk-tile-claim"><%= tile.claim_note %></div>
     <% end %>
-    <% if tile.active? %>
+    <% if tile.clearable? && !tile.showing_job? %>
+      <div class="kiosk-tile-detail">Print on the bed · tap to clear</div>
+    <% end %>
+    <% if tile.showing_job? %>
       <% if tile.filename %>
         <div class="kiosk-tile-detail"><%= tile.filename %></div>
       <% end %>
@@ -35,6 +41,9 @@
   <div class="kiosk-tile-main">
     <% if tile.state == 'claim' %>
       <div class="kiosk-tile-callout">Claim me</div>
+    <% elsif tile.state == 'done' %>
+      <div class="kiosk-tile-callout">Done</div>
+      <div class="kiosk-tile-time-label">tap to clear</div>
     <% elsif tile.active? %>
       <% if (seconds = tile.seconds_left) %>
         <div class="kiosk-tile-time num"

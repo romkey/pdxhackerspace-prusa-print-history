@@ -1,0 +1,11 @@
+<%= turbo_frame_tag 'kiosk_dialog' do %>
+  <div class="kiosk-dialog-backdrop" data-action="click->kiosk#dismissDialog" data-kiosk-dialog-autoclose="5">
+    <div class="kiosk-dialog" role="dialog" aria-modal="true" aria-labelledby="kiosk_dialog_title">
+      <div class="kiosk-dialog-title" id="kiosk_dialog_title"><%= @job.printer.name %></div>
+      <div class="kiosk-dialog-detail">
+        <%= @job.cleared? ? 'This print has already been cleared.' : 'This print can’t be cleared from the kiosk.' %>
+      </div>
+      <button type="button" class="kiosk-dialog-btn kiosk-dialog-btn--cancel" data-action="kiosk#closeDialog">Close</button>
+    </div>
+  </div>
+<% end %>

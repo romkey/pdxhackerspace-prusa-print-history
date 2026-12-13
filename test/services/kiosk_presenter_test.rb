@@ -5,6 +5,10 @@ class KioskPresenterTest < ActiveSupport::TestCase
     KioskPresenter.new.tiles.find { |tile| tile.printer == printer }
   end
 
+  setup do
+    jobs(:finished_old).update!(cleared_at: 40.days.ago)
+  end
+
   test 'an idle reachable printer is available and lists its heads' do
     tile = tile_for(printers(:prusa_mini))
 
@@ -100,6 +104,46 @@ class KioskPresenterTest < ActiveSupport::TestCase
     jobs(:active_xl).update!(private: true)
 
     assert_nil tile_for(printers(:prusa_xl)).filename
+  end
+
+  test 'a finished print still on the bed is done and can be cleared' do
+    jobs(:finished_old).update!(cleared_at: nil)
+    tile = tile_for(printers(:prusa_mini))
+
+    assert_equal 'done', tile.state
+    assert_equal 'Print done', tile.state_label
+    assert tile.clearable?
+    assert_not tile.idle?
+    assert_not tile.active?
+    assert_nil tile.seconds_left
+    assert_equal 'badge', tile.filename
+    assert_not tile.unclaimed_done?
+    assert_nil tile.claim_note
+  end
+
+  test 'an unclaimed finished print is flagged' do
+    jobs(:finished_old).update!(cleared_at: nil, owner: nil)
+    tile = tile_for(printers(:prusa_mini))
+
+    assert tile.unclaimed_done?
+    assert_equal 'Unclaimed', tile.claim_note
+  end
+
+  test 'a running print is not clearable from the kiosk, and only idle tiles are idle' do
+    assert_not tile_for(printers(:prusa_xl)).clearable?
+    assert_not tile_for(printers(:prusa_xl)).idle?
+    assert tile_for(printers(:prusa_mini)).idle?
+    assert_not tile_for(printers(:prusa_mini)).clearable?
+  end
+
+  test 'a print on an out of service printer can still be cleared' do
+    jobs(:finished_old).update!(cleared_at: nil)
+    printers(:prusa_mini).update!(out_of_service_since: Time.current)
+    tile = tile_for(printers(:prusa_mini))
+
+    assert_equal 'out-of-service', tile.state
+    assert tile.idle?
+    assert tile.clearable?
   end
 
   test 'rows split the fleet into two columns' do

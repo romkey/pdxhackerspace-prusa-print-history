@@ -212,17 +212,29 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars --incognito https://p
 ```
 
 Each tile is colored by state: green for available, white for printing, blue for paused, orange
-for needs attention, red for an error, magenta for waiting for a claim, yellow for out of service
-(with the reason given), and gray for offline. Unclaimed prints are flagged, and on printers that
-enforce claims they get a flashing magenta border. Small chips note ventilation and hardened or
-high-flow nozzles.
+(flashing hard) for needs attention, red for an error, magenta for waiting for a claim, teal for a
+finished print still on the bed, black with white text for out of service (with the reason given),
+and gray for offline. Unclaimed prints are flagged; on printers that enforce claims they get a
+flashing magenta border, and an unclaimed finished print pulses gently. Small chips note
+ventilation and hardened or high-flow nozzles.
+
+On a touchscreen, tapping a tile with a finished (or errored) print still on the bed opens a
+dialog naming the printer: **Clear to *location*** clears it as a success and prints a receipt on
+the default label printer, and the failure buttons (Spaghetti, Printer jammed, Filament issue,
+Blobbed) clear it as failed. Set the location under **Settings → Kiosk**. The dialog closes itself
+after a minute untouched.
+
+When every printer is idle (available, offline or out of service, with nothing left on a bed),
+the kiosk alternates a minute of the board with a minute of screensaver: one of the images
+uploaded under **Settings → Kiosk**, picked at random, drifting around the screen. A touch brings
+the board back. With no images uploaded the board stays up.
 
 Tiles update over the Turbo Stream websocket each time a printer is polled. The page also
 re-fetches the whole board every minute and right after the websocket reconnects, and it
-reloads itself only after confirming the server is answering: when a new version is deployed,
-when the websocket stays down while plain HTTP works, and every 12 hours. It never needs a
-keyboard. If no update arrives for three minutes the board fades and the top bar shows when it
-last updated. The one thing it can't recover from is the very first page load failing (for
+reloads itself only after confirming the server is answering, and never while the clear dialog
+is open: when a new version is deployed, when the websocket stays down while plain HTTP works,
+and every 12 hours. It never needs a keyboard. If no update arrives for three minutes the board fades and the top bar shows when it
+last updated (the screensaver stays off while it is). The one thing it can't recover from is the very first page load failing (for
 example, the Pi booting before the server is up), so start Chromium after the network is up or
 wrap it in a retry.
 

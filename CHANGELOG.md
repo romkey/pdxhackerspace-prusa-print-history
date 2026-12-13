@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Clear prints from the kiosk touchscreen. Tap a printer whose print is done to open a dialog naming the printer:
+  **Clear to *location*** clears it and prints a receipt, and Spaghetti, Printer jammed, Filament issue and Blobbed
+  clear it as failed. Set the location under the new **Settings → Kiosk** page.
+- A kiosk screensaver. When every printer is idle, the kiosk alternates a minute of the board with a minute of one
+  picture drifting around the screen. Upload the pictures under **Settings → Kiosk**; a touch brings the board back.
+- Kiosk tiles show a finished print that is still on the bed in teal, and an unclaimed one pulses gently.
+
+### Changed
+
+- On the kiosk, out-of-service printers are now black with white text instead of yellow, and a print that needs
+  attention flashes hard between orange and white.
+
 ## [0.28.0] - 2026-12-11
 
 ### Added

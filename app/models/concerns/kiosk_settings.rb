@@ -52,7 +52,7 @@ module KioskSettings
     end
 
     define_method(:"#{key}=") do |value|
-      minutes = Integer(value.to_s.strip, exception: false)
+      minutes = Integer(value.to_s.strip, 10, exception: false)
       set(key, minutes&.clamp(1, SCREENSAVER_MAX_MINUTES))
     end
   end

@@ -14,4 +14,11 @@ class KioskSettingsTest < ActiveSupport::TestCase
     assert_equal KioskSettings::SCREENSAVER_MAX_MINUTES, Setting.screensaver_duration_minutes
     assert_equal 1, Setting.screensaver_gap_minutes
   end
+
+  test 'screensaver minutes with a leading zero read as decimal' do
+    Setting.screensaver_delay_minutes = '08'
+    Setting.screensaver_gap_minutes = '010'
+
+    assert_equal [8, 10], [Setting.screensaver_delay_minutes, Setting.screensaver_gap_minutes]
+  end
 end

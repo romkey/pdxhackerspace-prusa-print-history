@@ -310,7 +310,15 @@ export default class extends Controller {
     const { delay, duration, gap } = this.screensaverTiming()
     if (elapsed < delay * 1000) return false
 
-    return (elapsed - delay * 1000) % ((duration + gap) * 1000) < duration * 1000
+    return this.screensaverRunLeft(elapsed) > 0
+  }
+
+  // Milliseconds left in the screensaver run that `elapsed` falls in; 0 or less between runs.
+  screensaverRunLeft(elapsed) {
+    const { delay, duration, gap } = this.screensaverTiming()
+    if (elapsed < delay * 1000) return 0
+
+    return duration * 1000 - (elapsed - delay * 1000) % ((duration + gap) * 1000)
   }
 
   allIdle() {
@@ -354,8 +362,9 @@ export default class extends Controller {
     const image = this.screensaverImageTarget
     image.onload = () => this.safely(() => this.startDrift())
     image.onerror = () => this.safely(() => {
-      // A missing image would leave a black screen: show the board until the next turn.
-      this.saverSkipUntil = Date.now() + this.screensaverTiming().duration * 1000
+      // A missing image would leave a black screen: show the board for the rest of this run.
+      const since = Math.max(this.idleSince ?? Date.now(), this.lastTouchAt)
+      this.saverSkipUntil = Date.now() + Math.max(this.screensaverRunLeft(Date.now() - since), 0)
       this.hideScreensaver()
     })
     image.style.visibility = 'hidden'
@@ -372,6 +381,9 @@ export default class extends Controller {
     if (!this.screensaverShowing()) return
 
     this.stopDrift()
+    // A load or error still on its way belongs to a run that is over.
+    this.screensaverImageTarget.onload = null
+    this.screensaverImageTarget.onerror = null
     this.screensaverTarget.hidden = true
   }
 

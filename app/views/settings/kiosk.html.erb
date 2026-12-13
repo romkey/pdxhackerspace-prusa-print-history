@@ -1,6 +1,6 @@
 <%= render 'settings/header', title: 'Kiosk',
-                              description: 'The touchscreen board at /kiosk: where cleared prints go, ' \
-                                           'and the pictures it shows while every printer is idle.' %>
+                              description: 'The touchscreen board at /kiosk: where cleared prints go, the pictures ' \
+                                           'it shows while every printer is idle, and how each tile state looks.' %>
 
 <div class="card mb-3">
   <div class="card-body">
@@ -58,6 +58,85 @@
         <%= f.submit 'Upload', class: 'btn btn-outline-secondary btn-sm' %>
       </div>
       <div class="form-text">PNG, JPEG, GIF or WebP, up to 20 MB each.</div>
+    <% end %>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-body">
+    <div class="d-flex align-items-start justify-content-between gap-3">
+      <div>
+        <div class="h-section-label">Tile colors and effects</div>
+        <div class="text-13 text-secondary mb-3">
+          Each printer's tile is filled with its state's background. The accent is the tile's border:
+          a pulse swings the border to the accent, a flash swaps the background with the accent, and a glow
+          brightens the tile. Intensity sets how fast it goes; 0 turns the effect off.
+        </div>
+      </div>
+      <%= button_to 'Reset to defaults', settings_section_path('kiosk'), method: :patch,
+                                         params: { settings: { kiosk_tile_styles: '' } },
+                                         class: 'btn btn-outline-secondary btn-sm text-nowrap',
+                                         form: { data: { turbo_confirm: 'Put every tile state back to its original look?' } } %>
+    </div>
+
+    <%= form_with url: settings_section_path('kiosk'), method: :patch, local: true do |f| %>
+      <div class="table-responsive">
+        <table class="table table-compact align-middle mb-3">
+          <thead>
+            <tr>
+              <th>State</th>
+              <th>Background</th>
+              <th>Text</th>
+              <th>Accent</th>
+              <th>Effect</th>
+              <th>Intensity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @tile_styles.each do |style| %>
+              <% name = "settings[kiosk_tile_styles][#{style.key}]" %>
+              <tr data-controller="kiosk-style-preview"
+                  data-kiosk-style-preview-durations-value="<%= KioskTileStyles::DURATIONS.to_json %>">
+                <td>
+                  <div class="kiosk-swatch <%= style.css_class %>" style="<%= style.css_variables %>"
+                       data-kiosk-style-preview-target="preview"><%= style.label %></div>
+                </td>
+                <% { 'background' => 'Background', 'foreground' => 'Text', 'accent' => 'Accent' }.each do |field, label| %>
+                  <td>
+                    <%= color_field_tag "#{name}[#{field}]", style.public_send(field),
+                                        class: 'form-control form-control-sm form-control-color',
+                                        'aria-label': "#{style.label} #{label.downcase}",
+                                        data: { kiosk_style_preview_target: field,
+                                                action: 'input->kiosk-style-preview#update' } %>
+                  </td>
+                <% end %>
+                <td>
+                  <%= select_tag "#{name}[effect]",
+                                 options_for_select(KioskTileStyles::EFFECTS.invert, style.effect),
+                                 class: 'form-select form-select-sm', style: 'min-width: 9rem',
+                                 'aria-label': "#{style.label} effect",
+                                 data: { kiosk_style_preview_target: 'effect',
+                                         action: 'change->kiosk-style-preview#update' } %>
+                </td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <%= range_field_tag "#{name}[intensity]", style.intensity,
+                                        min: 0, max: KioskTileStyles::MAX_INTENSITY, step: 1,
+                                        class: 'form-range', style: 'min-width: 8rem',
+                                        'aria-label': "#{style.label} effect intensity",
+                                        data: { kiosk_style_preview_target: 'intensity',
+                                                action: 'input->kiosk-style-preview#update' } %>
+                    <span class="text-13 num text-nowrap" style="min-width: 2rem"
+                          data-kiosk-style-preview-target="intensityLabel"><%= style.animated? ? style.intensity : 'Off' %></span>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <%= f.submit 'Save colors and effects', class: 'btn btn-primary' %>
     <% end %>
   </div>
 </div>

@@ -26,6 +26,7 @@ class Setting < ApplicationRecord
     job_history_retention_months
     training_topics
     kiosk_clear_location
+    kiosk_tile_styles
     ha_last_polled_at
     ha_last_error
     ha_last_status
@@ -147,6 +148,19 @@ class Setting < ApplicationRecord
 
   def self.kiosk_clear_location=(value)
     set(:kiosk_clear_location, value.to_s.strip.presence)
+  end
+
+  # Admin overrides of the kiosk tiles' colors and effects, by appearance (see
+  # KioskTileStyles). Stored as JSON; blank means the defaults.
+  def self.kiosk_tile_styles
+    JSON.parse(fetch(:kiosk_tile_styles).presence || '{}')
+  rescue JSON::ParserError
+    {}
+  end
+
+  def self.kiosk_tile_styles=(value)
+    styles = KioskTileStyles.sanitize(value)
+    set(:kiosk_tile_styles, styles.presence&.to_json)
   end
 
   def self.positive_integer_for(key, default)

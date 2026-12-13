@@ -2,7 +2,7 @@
 # the same way for every viewer (and for the anonymous Turbo Stream broadcast), so private
 # prints never show their filename here, whoever is looking.
 class KioskPresenter
-  # state => label. The state is also the tile's CSS modifier, which picks its color.
+  # state => label. The state is also the tile's CSS modifier; its look is KioskTileStyles'.
   STATE_LABELS = {
     'available' => 'Available',
     'busy' => 'Printing',
@@ -25,7 +25,7 @@ class KioskPresenter
   # Small print, not meant to be read from across the room.
   FEATURE_LABELS = { ventilation: 'Ventilated', hardened_nozzle: 'Hardened nozzle', high_flow: 'High flow' }.freeze
 
-  Tile = Struct.new(:printer, :job, :outage_reason, keyword_init: true) do
+  Tile = Struct.new(:printer, :job, :outage_reason, :styles, keyword_init: true) do
     def state
       return 'out-of-service' if printer.out_of_service?
       return 'offline' if printer.prusalink_connection_status == :unreachable
@@ -33,6 +33,17 @@ class KioskPresenter
       return 'done' if done?
 
       KioskPresenter::STATE_FOR_STATUS.fetch(printer.display_status, 'available')
+    end
+
+    # Which look (KioskTileStyles) the tile wears: its state, except that a finished print
+    # nobody has claimed gets its own.
+    def appearance
+      unclaimed_done? ? 'done-unclaimed' : state
+    end
+
+    # Its colors and effect, as set on Settings -> Kiosk.
+    def style
+      (styles || KioskTileStyles.new)[appearance]
     end
 
     def state_label
@@ -144,7 +155,7 @@ class KioskPresenter
 
   def tiles
     @tiles ||= @printers.map do |printer|
-      Tile.new(printer: printer, job: jobs[printer.id], outage_reason: outage_reasons[printer.id])
+      Tile.new(printer: printer, job: jobs[printer.id], outage_reason: outage_reasons[printer.id], styles: styles)
     end
   end
 
@@ -155,6 +166,10 @@ class KioskPresenter
   end
 
   private
+
+  def styles
+    @styles ||= KioskTileStyles.load
+  end
 
   # The reason given when each out-of-service printer was taken out of service.
   def outage_reasons

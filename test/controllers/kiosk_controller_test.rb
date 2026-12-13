@@ -90,7 +90,7 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     get kiosk_path
 
     tile = "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mini), :kiosk)}"
-    assert_select "#{tile}.kiosk-tile--done.kiosk-tile--unclaimed-done[data-kiosk-clear-url=?]",
+    assert_select "#{tile}.kiosk-tile--done.kiosk-tile--unclaimed-done.kiosk-fx--glow[data-kiosk-clear-url=?]",
                   kiosk_clear_path(job) do
       assert_select '.kiosk-tile-callout', text: 'Done'
       assert_select '.kiosk-tile-time-label', text: 'tap to clear'
@@ -114,10 +114,27 @@ class KioskControllerTest < ActionDispatch::IntegrationTest
     assert_includes urls.first, image.image.filename.to_s
   end
 
-  test 'a print needing attention gets the attention state' do
+  test 'a print needing attention gets the attention state, flashing by default' do
     get kiosk_path
 
-    assert_select "##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mk4), :kiosk)}.kiosk-tile--attention"
+    tile = css_select("##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mk4), :kiosk)}").first
+
+    assert_includes tile['class'].split, 'kiosk-tile--attention'
+    assert_includes tile['class'].split, 'kiosk-fx--flash'
+    assert_includes tile['style'], '--tile-bg: #f97316'
+    assert_includes tile['style'], '--tile-fx-duration: 0.8s'
+  end
+
+  test 'tiles wear the colors and effect saved in settings' do
+    Setting.kiosk_tile_styles = { 'attention' => { 'background' => '#123456', 'intensity' => '0' } }
+
+    get kiosk_path
+
+    tile = css_select("##{ActionView::RecordIdentifier.dom_id(printers(:prusa_mk4), :kiosk)}").first
+
+    assert_includes tile['style'], '--tile-bg: #123456'
+    assert_includes tile['style'], '--tile-fg: #09090b'
+    assert_not_includes tile['class'], 'kiosk-fx--'
   end
 
   test 'visitors from outside the shop network must sign in' do

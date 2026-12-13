@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Choose how each kiosk tile state looks. **Settings → Kiosk → Tile colors and effects** lists every state (available,
+  printing, paused, needs attention, error, waiting for a claim, print done, unclaimed print done, offline, out of
+  service) with pickers for the background, text and accent colors, an effect (flash, pulse border or glow) and an
+  intensity slider, where 0 means no effect. Each row previews the result as you change it. The defaults are the
+  kiosk's current look, and **Reset to defaults** restores it.
+
 ## [0.29.0] - 2026-12-13
 
 ### Added

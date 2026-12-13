@@ -11,7 +11,7 @@ module KioskHelper
   end
 
   def kiosk_tile_classes(tile)
-    classes = ['kiosk-tile', "kiosk-tile--#{tile.state}"]
+    classes = ['kiosk-tile', "kiosk-tile--#{tile.state}", tile.style.css_class].compact
     classes << 'kiosk-tile--claim-enforced' if tile.claim_enforced?
     classes << 'kiosk-tile--unclaimed-done' if tile.unclaimed_done?
     classes << 'kiosk-tile--clearable' if tile.clearable?

@@ -1,4 +1,4 @@
-# Adds and removes the pictures the kiosk screensaver floats around (Settings → Kiosk).
+# Adds, pauses and removes the pictures the kiosk screensaver floats around (Settings → Kiosk).
 class KioskScreensaverImagesController < ApplicationController
   before_action :require_admin
 
@@ -10,6 +10,14 @@ class KioskScreensaverImagesController < ApplicationController
     added = files.size - errors.size
     notice = "#{added} #{'image'.pluralize(added)} added." if added.positive?
     redirect_to settings_section_path('kiosk'), notice:, alert: errors.presence&.join(' ')
+  end
+
+  # Turns a picture on or off for the screensaver without deleting it.
+  def update
+    image = KioskScreensaverImage.find(params.expect(:id))
+    image.update!(enabled: ActiveModel::Type::Boolean.new.cast(params[:enabled]) || false)
+    notice = image.enabled? ? 'Image back in the screensaver.' : 'Image paused; the screensaver will skip it.'
+    redirect_to settings_section_path('kiosk'), notice:
   end
 
   def destroy

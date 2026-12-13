@@ -104,7 +104,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :kiosk_screensaver_images, path: 'settings/kiosk/images', only: %i[create destroy]
+  resources :kiosk_screensaver_images, path: 'settings/kiosk/images', only: %i[create update destroy]
   resources :label_printers, path: 'settings/label_printers' do
     member do
       post :test_print

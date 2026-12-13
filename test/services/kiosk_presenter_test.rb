@@ -136,14 +136,24 @@ class KioskPresenterTest < ActiveSupport::TestCase
     assert_not tile_for(printers(:prusa_mini)).clearable?
   end
 
-  test 'a print on an out of service printer can still be cleared' do
+  test 'a print on an out of service printer can still be cleared, and the printer counts as idle' do
     jobs(:finished_old).update!(cleared_at: nil)
     printers(:prusa_mini).update!(out_of_service_since: Time.current)
     tile = tile_for(printers(:prusa_mini))
 
     assert_equal 'out-of-service', tile.state
-    assert_not tile.idle?
+    assert tile.idle?
     assert tile.clearable?
+  end
+
+  test 'an offline printer counts as idle even with a print left on it' do
+    jobs(:active_xl).update!(status: 'error', ended_at: 1.minute.ago)
+    printers(:prusa_xl).update!(prusalink_key: 'secret', prusalink_reachable: false)
+    tile = tile_for(printers(:prusa_xl))
+
+    assert_equal 'offline', tile.state
+    assert tile.clearable?
+    assert tile.idle?
   end
 
   test 'rows split the fleet into two columns' do

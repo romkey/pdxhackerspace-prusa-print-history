@@ -1,5 +1,5 @@
-# One picture for the kiosk screensaver (see kiosk_controller.js). Admins add and remove them
-# on the Kiosk settings page.
+# One picture for the kiosk screensaver (see kiosk_controller.js). Admins add, remove and pause
+# them on the Kiosk settings page; only enabled ones are shown.
 class KioskScreensaverImage < ApplicationRecord
   CONTENT_TYPES = %w[image/png image/jpeg image/gif image/webp].freeze
   MAX_BYTES = 20.megabytes
@@ -11,6 +11,7 @@ class KioskScreensaverImage < ApplicationRecord
   validate :image_is_a_picture
 
   scope :ordered, -> { order(:created_at, :id) }
+  scope :enabled, -> { where(enabled: true) }
 
   def display_image
     image.variable? ? image.variant(resize_to_limit: DISPLAY_SIZE) : image

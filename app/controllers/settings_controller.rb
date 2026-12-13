@@ -52,6 +52,7 @@ class SettingsController < ApplicationController
 
   def load_kiosk
     @screensaver_images = KioskScreensaverImage.ordered.with_attached_image
+    @screensaver_status = KioskScreensaverStatus.new
     @tile_styles = KioskTileStyles.load
   end
 

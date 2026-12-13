@@ -232,13 +232,14 @@ clearing instructions (where cleared prints go, or how to get one off the bed), 
 and the clear buttons on a print's page both show. The dialog closes itself
 after a minute untouched.
 
-When every printer is idle (available, offline or out of service, with nothing left on a bed),
+When every printer is idle (available with nothing left on its bed, offline, or out of service),
 the kiosk keeps the board up for a while, then runs the screensaver: one of the images uploaded
 under **Settings → Kiosk**, picked at random, drifting around the screen. After each screensaver
 the board comes back for a while before the next. The three times (start after, run for, then
 wait) are set in minutes on the same page and default to one minute each. A touch, or a printer
-starting a print, brings the board back and starts the wait over. With no images uploaded the
-board stays up.
+starting a print, brings the board back and starts the wait over. Untick **Use** under an image
+to pause it without deleting it; with no images in use the board stays up. The same page shows
+whether the screensaver would run right now, and if not, which printers are keeping the board up.
 
 Tiles update over the Turbo Stream websocket each time a printer is polled. The page also
 re-fetches the whole board every minute and right after the websocket reconnects, and it

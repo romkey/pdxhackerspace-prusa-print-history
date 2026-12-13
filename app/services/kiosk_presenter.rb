@@ -18,6 +18,8 @@ class KioskPresenter
                        'error' => 'error' }.freeze
   # Nothing happening on these: when every tile is one of them the screensaver may run.
   IDLE_STATES = %w[available offline out-of-service].freeze
+  # Nobody is using these printers, so a print left on the bed doesn't keep the board up.
+  UNUSED_STATES = %w[offline out-of-service].freeze
   # A print someone at the kiosk can take off the bed: done, or stopped by an error. Running
   # and paused prints are left to the printer page.
   CLEARABLE_STATUSES = %w[finished error].freeze
@@ -50,8 +52,11 @@ class KioskPresenter
       KioskPresenter::STATE_LABELS.fetch(state)
     end
 
-    # A print left on an offline or out-of-service printer's bed still keeps the board up.
+    # An offline or out-of-service printer is idle whatever is on its bed (it can still be
+    # cleared from its tile); an available one only once nothing is waiting to be cleared.
     def idle?
+      return true if KioskPresenter::UNUSED_STATES.include?(state)
+
       KioskPresenter::IDLE_STATES.include?(state) && !clearable?
     end
 

@@ -3,6 +3,9 @@ require 'uri'
 
 class PrinterCamera
   DEFAULT_TIMEOUT = 5
+  # Every way a camera URL can fail to answer counts as "no photo", so the caller can track it.
+  FETCH_ERRORS = [SystemCallError, SocketError, Timeout::Error, IOError, OpenSSL::SSL::SSLError,
+                  Net::ProtocolError, Net::HTTPBadResponse, URI::InvalidURIError].freeze
 
   def self.snapshot(printer, client: nil, timeout: DEFAULT_TIMEOUT)
     new(printer, client: client, timeout: timeout).snapshot
@@ -27,7 +30,7 @@ class PrinterCamera
     return nil unless response.is_a?(Net::HTTPSuccess)
 
     build_snapshot(response.body.to_s, response['Content-Type'])
-  rescue Errno::ECONNREFUSED, Net::OpenTimeout, Net::ReadTimeout, SocketError, URI::InvalidURIError => e
+  rescue *FETCH_ERRORS => e
     log_failure(e)
     nil
   end

@@ -18,6 +18,10 @@
       <%= image_tag storage_blob_path(photos.snapshot_photo.image),
                     class: 'job-list-thumb__img',
                     alt: "Snapshot of #{label}" %>
+    <% elsif visible && photos.camera_offline? %>
+      <%= image_tag '/images/placeholder-camera-offline.svg',
+                    class: 'job-list-thumb__img job-list-thumb__img--placeholder',
+                    alt: "Camera offline for #{label}" %>
     <% else %>
       <%= image_tag '/images/placeholder-photo.svg',
                     class: 'job-list-thumb__img job-list-thumb__img--placeholder',

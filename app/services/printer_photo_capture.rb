@@ -16,6 +16,7 @@ class PrinterPhotoCapture
     snapshot = PrinterCamera.snapshot(@printer, client: @client)
     if snapshot.nil?
       Rails.logger.info("Photo capture #{@printer.name}: no frame")
+      PrinterCameraHealth.record_failure!(@printer)
       return
     end
 
@@ -24,6 +25,7 @@ class PrinterPhotoCapture
     else
       replace_idle_capture!(snapshot)
     end
+    PrinterCameraHealth.record_success!(@printer)
 
     PrinterLiveBroadcaster.broadcast(@printer)
     Rails.logger.info("Photo capture #{@printer.name}: stored #{snapshot_bytes(snapshot)} bytes")

@@ -55,6 +55,23 @@ class DashboardPresenterTest < ActiveSupport::TestCase
     assert_equal 'finished', card.last_job.status
   end
 
+  test 'a recent camera photo is shown and a stale one marks the camera offline' do
+    printer = printers(:prusa_xl)
+    capture = printer.photo_captures.create!(captured_at: 1.minute.ago)
+    capture.image.attach(io: StringIO.new('JPEG'), filename: 'idle.jpg', content_type: 'image/jpeg')
+
+    card = build_card(printer)
+
+    assert card.snapshot_attached?
+    assert_not card.camera_offline?
+
+    capture.update!(captured_at: 10.minutes.ago)
+    card = build_card(printer)
+
+    assert_not card.snapshot_attached?
+    assert card.camera_offline?
+  end
+
   test 'filters cards with stacked status and material filters' do
     xl = printers(:prusa_xl)
     mk4 = printers(:prusa_mk4)

@@ -60,6 +60,27 @@ class PrinterPhotoCaptureTest < ActiveSupport::TestCase
     end
   end
 
+  test 'a failed capture is reported to camera health' do
+    PrinterCamera.stub(:snapshot, nil) do
+      PrinterPhotoCapture.capture!(@printer, job: @job)
+    end
+
+    assert_not_nil @printer.reload.camera_failing_since
+  end
+
+  test 'a good capture resolves an open camera problem' do
+    PrinterCameraHealth.record_failure!(@printer, at: 10.minutes.ago)
+    PrinterCameraHealth.record_failure!(@printer)
+    issue = @printer.reload.camera_issue
+
+    PrinterCamera.stub(:snapshot, @snapshot) do
+      PrinterPhotoCapture.capture!(@printer, job: @job)
+    end
+
+    assert issue.reload.resolved_problem?
+    assert_nil @printer.reload.camera_failing_since
+  end
+
   test 'enqueues Prusa Connect upload for progress photos when configured' do
     @printer.update!(prusa_connect_token: 'camera-token-12345678')
 

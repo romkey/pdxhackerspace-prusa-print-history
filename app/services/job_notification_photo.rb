@@ -13,10 +13,21 @@ class JobNotificationPhoto
 
   private
 
+  # The newest progress photo, unless the camera had already stopped answering by the time the
+  # job ended (or now, for a running job): then it shows the bed as it was, not as it is.
   def progress_image
     presenter = JobPhotosPresenter.new(@job)
     capture = presenter.final_photo || presenter.progress_photos.last
-    capture&.image if capture&.image&.attached?
+    return unless capture&.image&.attached?
+    return if capture.stale?(cutoff: PhotoCapture.stale_cutoff(at: reference_time))
+
+    capture.image
+  end
+
+  def reference_time
+    return Time.current if @job.active?
+
+    @job.ended_at || Time.current
   end
 
   def event_image

@@ -84,12 +84,14 @@ class PrinterShowPresenter
   end
 
   def latest_photo
-    if current_job
-      current_job.photo_captures.progress.reverse_chronological.first ||
-        printer.photo_captures.idle.reverse_chronological.first
-    else
-      printer.photo_captures.idle.reverse_chronological.first
-    end
+    return @latest_photo if defined?(@latest_photo)
+
+    @latest_photo = PrinterLatestPhoto.for(printer)
+  end
+
+  # The newest photo is too old to show: the camera has stopped answering.
+  def camera_offline?
+    latest_photo.present? && latest_photo.stale?
   end
 
   def camera_refresh_token

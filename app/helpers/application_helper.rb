@@ -20,6 +20,12 @@ module ApplicationHelper
     job.nil? || job.details_visible_to?(job_visibility_viewer)
   end
 
+  # A camera photo shows whatever is on the bed: `job` is the printer's current or last print,
+  # and the photo may still be of the print before it.
+  def camera_photo_visible?(photo, job)
+    job_details_visible?(job) && job_details_visible?(photo&.job)
+  end
+
   # Turbo Stream broadcasts (PrinterLiveBroadcaster) render with no request and therefore no
   # viewer. That channel is shared by every subscriber, so a private print must be redacted
   # for all of them -- the owner still sees the full panel on load, just not in live updates.

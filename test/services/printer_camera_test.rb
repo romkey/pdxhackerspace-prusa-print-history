@@ -35,6 +35,15 @@ class PrinterCameraTest < ActiveSupport::TestCase
     assert_nil result.snapshot
   end
 
+  test 'returns nil when the camera is unreachable or its connection breaks' do
+    [Errno::EHOSTUNREACH, Errno::ECONNRESET, OpenSSL::SSL::SSLError, EOFError, Net::HTTPBadResponse].each do |error|
+      result = PrinterCamera.new(@with_camera)
+      result.define_singleton_method(:fetch) { |_url| raise error }
+
+      assert_nil result.snapshot, "expected #{error} to count as no photo"
+    end
+  end
+
   test 'returns nil for non-success responses' do
     not_found = Net::HTTPNotFound.new('1.1', '404', 'Not Found')
 

@@ -106,6 +106,19 @@ class PrinterServiceLogTest < ActiveSupport::TestCase
     assert other.reload.counts_toward_reliability?
   end
 
+  test 'automatic problems can be resolved without a penalty, alone or by a repair' do
+    alone, repaired = Array.new(2) do
+      PrinterServiceLog.report_automatic_problem!(printer: printers(:prusa_xl), summary: 'Camera not responding')
+    end
+
+    PrinterServiceLog.resolve_problem!(alone, user: users(:admin), penalize: false)
+    PrinterServiceLog.log_repair!(printer: printers(:prusa_xl), user: users(:admin), summary: 'Replugged camera',
+                                  resolves: [repaired.id], penalize: false)
+
+    assert alone.reload.resolved_problem?
+    assert repaired.reload.resolved_problem?
+  end
+
   test 'past problems and repairs can be switched in and out of reliability' do
     problem = PrinterServiceLog.report_problem!(printer: @printer, user: @user, summary: 'Old')
     PrinterServiceLog.resolve_problem!(problem, user: @user)

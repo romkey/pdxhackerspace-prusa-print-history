@@ -102,6 +102,17 @@ class ServiceEntriesControllerTest < ActionDispatch::IntegrationTest
     assert problem.reload.counts_toward_reliability?
   end
 
+  test 'an automatic problem offers Resolve but no reliability actions' do
+    entry = PrinterServiceLog.report_automatic_problem!(printer: printers(:prusa_xl), summary: 'Camera not responding')
+    login_as(users(:viewer))
+
+    get service_log_path
+
+    assert_select "form[action='#{resolve_problem_path(entry)}']"
+    assert_select "form[action^='#{resolve_problem_path(entry)}?']", count: 0
+    assert_select "form[action^='#{service_entry_reliability_path(entry)}']", count: 0
+  end
+
   test 'a repair can be logged without counting against reliability' do
     login_as(@user)
 

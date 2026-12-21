@@ -170,6 +170,24 @@ class PrintersControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test 'show hides the camera photo of a private print, running or just finished' do
+    job = attach_private_print_capture
+
+    [{ status: 'printing' }, { status: 'finished', ended_at: Time.current }].each do |state|
+      job.update!(state)
+
+      login_as(users(:other_viewer))
+      get printer_path(@printer)
+
+      assert_select "img[alt='Camera view of #{@printer.name}']", count: 0
+
+      login_as(users(:viewer))
+      get printer_path(@printer)
+
+      assert_select "img[alt='Camera view of #{@printer.name}']", count: 1
+    end
+  end
+
   test 'camera endpoint serves a private print to its owner and to admins' do
     attach_private_print_capture
 
@@ -198,6 +216,28 @@ class PrintersControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 'image/jpeg', response.media_type
     assert_equal 'JPEG-BYTES', response.body
+  end
+
+  test 'camera endpoint does not serve a stale stored photo' do
+    capture = @printer.photo_captures.create!(captured_at: 10.minutes.ago)
+    capture.image.attach(io: StringIO.new('OLD-BYTES'), filename: 'old.jpg', content_type: 'image/jpeg')
+
+    PrinterCamera.stub(:snapshot, nil) do
+      get camera_printer_path(@printer)
+    end
+
+    assert_response :service_unavailable
+  end
+
+  test 'show replaces a stale camera photo with a camera offline placeholder' do
+    capture = @printer.photo_captures.create!(captured_at: 10.minutes.ago)
+    capture.image.attach(io: StringIO.new('OLD-BYTES'), filename: 'old.jpg', content_type: 'image/jpeg')
+
+    get printer_path(@printer)
+
+    assert_response :success
+    assert_select 'img[src="/images/placeholder-camera-offline.svg"]'
+    assert_match(/Camera offline/, response.body)
   end
 
   test 'camera endpoint returns service unavailable when fetch fails' do

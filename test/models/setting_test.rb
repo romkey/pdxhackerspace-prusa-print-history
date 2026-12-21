@@ -27,6 +27,18 @@ class SettingTest < ActiveSupport::TestCase
     assert_nil Setting.fetch(:ha_last_error)
   end
 
+  test 'camera_stale_minutes defaults to three and ignores non-positive values' do
+    assert_equal 3, Setting.camera_stale_minutes
+
+    Setting.camera_stale_minutes = '7'
+
+    assert_equal 7, Setting.camera_stale_minutes
+
+    Setting.camera_stale_minutes = '0'
+
+    assert_equal 3, Setting.camera_stale_minutes
+  end
+
   test 'unknown keys are rejected' do
     record = Setting.new(key: 'not_a_real_key', value: 'x')
 

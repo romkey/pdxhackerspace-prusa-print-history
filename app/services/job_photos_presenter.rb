@@ -26,14 +26,22 @@ class JobPhotosPresenter
   end
 
   def latest_photo_label
-    job.active? ? 'Current' : 'Job finish'
+    return 'Job finish' unless job.active?
+
+    camera_offline? ? 'Last photo' : 'Current'
   end
 
   def snapshot_photo
     progress_photos.last
   end
 
+  # A running job's newest photo is meant to be the live view, so it is withheld once stale.
   def snapshot_attached?
-    snapshot_photo&.image&.attached?
+    snapshot_photo&.image&.attached? && !camera_offline?
+  end
+
+  # The job is running but its newest photo is too old: the camera has stopped answering.
+  def camera_offline?
+    job.active? && snapshot_photo.present? && snapshot_photo.stale?
   end
 end

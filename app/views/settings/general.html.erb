@@ -1,5 +1,5 @@
 <%= render 'settings/header', title: 'Dashboard and footer',
-                              description: 'Text shown on the dashboard and at the bottom of every page.' %>
+                              description: 'Text shown on the dashboard and at the bottom of every page, and when a camera counts as offline.' %>
 
 <div class="card">
   <div class="card-body">
@@ -10,6 +10,19 @@
         <%= text_field_tag 'settings[dashboard_heading]', Setting.dashboard_heading,
                            class: 'form-control', placeholder: 'PDX Hackerspace 3D Printers' %>
       </div>
+
+      <div class="h-section-label mt-4">Cameras</div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <%= label_tag 'settings[camera_stale_minutes]', 'Camera offline after (minutes)', class: 'form-label' %>
+          <%= number_field_tag 'settings[camera_stale_minutes]', Setting.camera_stale_minutes,
+                               class: 'form-control', min: 1 %>
+        </div>
+      </div>
+      <p class="form-text mt-n2 mb-3">
+        With no new photo for this long, a printer's last photo is hidden and left out of notifications, and an
+        automatic problem goes in its service log. It resolves itself when the camera answers again.
+      </p>
 
       <div class="h-section-label mt-4">Footer</div>
       <div class="mb-3">

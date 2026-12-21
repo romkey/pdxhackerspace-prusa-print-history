@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-21
+
 ### Added
 
 - Camera offline detection. When a printer's camera hasn't sent a photo for three minutes, its last photo is

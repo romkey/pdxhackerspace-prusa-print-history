@@ -159,6 +159,10 @@
             <div class="text-12 text-secondary mt-1" title="<%= l(latest_photo.captured_at, format: :precise) %>">
               Camera offline · last photo <%= time_ago_in_words(latest_photo.captured_at) %> ago
             </div>
+          <% elsif !camera_photo_visible?(latest_photo, display_job) %>
+            <%= image_tag '/images/placeholder-photo.svg',
+                          class: 'img-fluid rounded border w-100',
+                          alt: "No camera photo for #{printer.name}" %>
           <% elsif latest_photo&.image&.attached? %>
             <%= image_tag storage_blob_path(latest_photo.image),
                           class: 'img-fluid rounded border',

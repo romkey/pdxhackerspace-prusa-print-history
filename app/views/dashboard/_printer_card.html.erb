@@ -41,13 +41,14 @@
 
   <div class="dashboard-images mb-2">
     <div class="dashboard-image-wrap dashboard-image-wrap--<%= card.image_outline_status %> mb-2">
-      <% if job_visible && card.snapshot_attached? %>
+      <% photo_visible = camera_photo_visible?(card.snapshot, card.preview_job) %>
+      <% if photo_visible && card.snapshot_attached? %>
         <%= link_to printer_path(printer) do %>
           <%= image_tag storage_blob_path(card.snapshot.image),
                         class: 'dashboard-image',
                         alt: "Camera view of #{printer.name}" %>
         <% end %>
-      <% elsif job_visible && card.camera_offline? %>
+      <% elsif photo_visible && card.camera_offline? %>
         <%= image_tag '/images/placeholder-camera-offline.svg',
                       class: 'dashboard-image dashboard-image-placeholder',
                       alt: "Camera offline for #{printer.name}",

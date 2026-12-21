@@ -171,7 +171,7 @@ class DashboardPresenter
 
   def build_card(printer)
     job = @active_jobs_by_printer[printer.id]
-    snapshot = PrinterLatestPhoto.for(printer, job)
+    snapshot = PrinterLatestPhoto.for(printer)
     Card.new(
       printer: printer,
       current_job: job,

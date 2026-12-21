@@ -146,7 +146,8 @@ class PrinterServiceLog
 
   def close_problem!(problem, user:, repair: nil, penalize: true)
     attributes = { resolved_at: Time.current, resolved_by: user, resolving_repair: repair }
-    attributes[:counts_toward_reliability] = false unless penalize
+    # Automatic problems never count, and reject the flag.
+    attributes[:counts_toward_reliability] = false if !penalize && problem.reliability_relevant?
     problem.update!(attributes)
   end
 

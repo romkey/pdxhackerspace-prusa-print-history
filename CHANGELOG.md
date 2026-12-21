@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Print notifications (email and Slack) no longer attach a photo taken long before the print ended or needed
   attention. A photo is only attached if the camera was still working at that point.
+- A printer's page no longer shows the camera photo of a private print to people other than its owner and admins.
 - Service log entries the app writes itself, such as firmware readings, now show **Automatic** as the author instead
   of **Shop visitor**.
 

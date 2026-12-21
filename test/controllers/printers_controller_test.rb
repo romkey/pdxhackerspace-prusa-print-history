@@ -170,6 +170,24 @@ class PrintersControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test 'show hides the camera photo of a private print, running or just finished' do
+    job = attach_private_print_capture
+
+    [{ status: 'printing' }, { status: 'finished', ended_at: Time.current }].each do |state|
+      job.update!(state)
+
+      login_as(users(:other_viewer))
+      get printer_path(@printer)
+
+      assert_select "img[alt='Camera view of #{@printer.name}']", count: 0
+
+      login_as(users(:viewer))
+      get printer_path(@printer)
+
+      assert_select "img[alt='Camera view of #{@printer.name}']", count: 1
+    end
+  end
+
   test 'camera endpoint serves a private print to its owner and to admins' do
     attach_private_print_capture
 

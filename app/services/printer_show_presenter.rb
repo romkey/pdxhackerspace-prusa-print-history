@@ -86,7 +86,7 @@ class PrinterShowPresenter
   def latest_photo
     return @latest_photo if defined?(@latest_photo)
 
-    @latest_photo = PrinterLatestPhoto.for(printer, current_job)
+    @latest_photo = PrinterLatestPhoto.for(printer)
   end
 
   # The newest photo is too old to show: the camera has stopped answering.

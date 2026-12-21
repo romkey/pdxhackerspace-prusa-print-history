@@ -17,6 +17,7 @@ class Printer < ApplicationRecord
   has_many :jobs, dependent: :destroy
   has_many :service_entries, dependent: :destroy, inverse_of: :printer
   has_many :photo_captures, dependent: :destroy
+  belongs_to :camera_issue, class_name: 'ServiceEntry', optional: true
   has_many :printer_events, -> { order(:occurred_at) }, dependent: :destroy, inverse_of: :printer
   has_many :printer_heads, -> { order(:tool_index) }, dependent: :destroy, inverse_of: :printer
   has_many :filament_rules, class_name: 'PrinterFilamentRule', dependent: :delete_all, inverse_of: :printer

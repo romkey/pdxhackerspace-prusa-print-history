@@ -152,7 +152,14 @@
       <div class="card mb-3">
         <div class="card-body">
           <div class="h-section-label">Camera</div>
-          <% if latest_photo&.image&.attached? %>
+          <% if presenter.camera_offline? %>
+            <%= image_tag '/images/placeholder-camera-offline.svg',
+                          class: 'img-fluid rounded border w-100',
+                          alt: "Camera offline for #{printer.name}" %>
+            <div class="text-12 text-secondary mt-1" title="<%= l(latest_photo.captured_at, format: :precise) %>">
+              Camera offline · last photo <%= time_ago_in_words(latest_photo.captured_at) %> ago
+            </div>
+          <% elsif latest_photo&.image&.attached? %>
             <%= image_tag storage_blob_path(latest_photo.image),
                           class: 'img-fluid rounded border',
                           alt: "Camera view of #{printer.name}" %>

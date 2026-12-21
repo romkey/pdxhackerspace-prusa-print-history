@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -283,6 +283,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_190000) do
     t.boolean "hardened_nozzle", default: false, null: false
     t.boolean "ventilation", default: false, null: false
     t.string "required_training", default: [], null: false, array: true
+    t.datetime "camera_failing_since"
+    t.bigint "camera_issue_id"
+    t.index ["camera_issue_id"], name: "index_printers_on_camera_issue_id"
     t.index ["name"], name: "index_printers_on_name", unique: true
     t.index ["out_of_service_since"], name: "index_printers_on_out_of_service_since", where: "(out_of_service_since IS NOT NULL)"
     t.index ["prusa_connect_uuid"], name: "index_printers_on_prusa_connect_uuid"
@@ -400,6 +403,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_190000) do
   add_foreign_key "printer_filament_rules", "filament_types", on_delete: :cascade
   add_foreign_key "printer_filament_rules", "printers", on_delete: :cascade
   add_foreign_key "printer_heads", "printers"
+  add_foreign_key "printers", "service_entries", column: "camera_issue_id", on_delete: :nullify
   add_foreign_key "service_entries", "printers"
   add_foreign_key "service_entries", "service_entries", column: "resolving_repair_id", on_delete: :nullify
   add_foreign_key "service_entries", "users", column: "resolved_by_id", on_delete: :nullify

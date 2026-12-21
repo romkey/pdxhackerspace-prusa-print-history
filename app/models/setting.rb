@@ -13,6 +13,7 @@ class Setting < ApplicationRecord
 
   DEFAULT_IMAGE_RETENTION_MONTHS = 3
   DEFAULT_JOB_HISTORY_RETENTION_MONTHS = 12
+  DEFAULT_CAMERA_STALE_MINUTES = 3
 
   KEYS = %w[
     default_ambient_sensor
@@ -26,6 +27,7 @@ class Setting < ApplicationRecord
     delete_job_history
     job_history_retention_months
     training_topics
+    camera_stale_minutes
     ha_last_polled_at
     ha_last_error
     ha_last_status
@@ -125,6 +127,16 @@ class Setting < ApplicationRecord
 
   def self.job_history_retention_months=(value)
     set(:job_history_retention_months, value.presence)
+  end
+
+  # How long a camera may go without a good snapshot before its last photo is hidden as
+  # stale and the printer gets an automatic service log problem.
+  def self.camera_stale_minutes
+    positive_integer_for(:camera_stale_minutes, DEFAULT_CAMERA_STALE_MINUTES)
+  end
+
+  def self.camera_stale_minutes=(value)
+    set(:camera_stale_minutes, value.presence)
   end
 
   # Training topics admins can require per printer. Names match entries in Authentik's

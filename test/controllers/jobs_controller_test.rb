@@ -833,7 +833,7 @@ class JobsControllerTest < ActionDispatch::IntegrationTest
     )
     start = job.photo_captures.create!(printer: job.printer, captured_at: 2.hours.ago)
     start.image.attach(io: StringIO.new('start-bytes'), filename: 'start.jpg', content_type: 'image/jpeg')
-    finish = job.photo_captures.create!(printer: job.printer, captured_at: 1.hour.ago)
+    finish = job.photo_captures.create!(printer: job.printer, captured_at: 1.minute.ago)
     finish.image.attach(io: StringIO.new('finish-bytes'), filename: 'finish.jpg', content_type: 'image/jpeg')
   end
 end

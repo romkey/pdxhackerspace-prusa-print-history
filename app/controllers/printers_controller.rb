@@ -95,7 +95,7 @@ class PrintersController < ApplicationController
 
   def stored_capture
     capture = @printer.photo_captures.reverse_chronological.includes(image_attachment: :blob).first
-    capture if capture&.image&.attached?
+    capture if capture&.image&.attached? && capture.fresh?
   end
 
   def send_capture(capture)

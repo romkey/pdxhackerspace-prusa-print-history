@@ -16,6 +16,8 @@ class PrinterServiceLog
   end
 
   def self.resolve_problem!(...) = new.resolve_problem!(...)
+  def self.report_automatic_problem!(...) = new.report_automatic_problem!(...)
+  def self.resolve_automatic_problem!(...) = new.resolve_automatic_problem!(...)
   def self.set_reliability!(...) = new.set_reliability!(...)
   def self.take_out_of_service!(...) = new.take_out_of_service!(...)
   def self.return_to_service!(...) = new.return_to_service!(...)
@@ -56,6 +58,19 @@ class PrinterServiceLog
     raise Error, 'Only an open problem report can be resolved.' unless problem.open_problem?
 
     close_problem!(problem, user:, penalize:)
+  end
+
+  # A problem the app noticed itself (e.g. a camera that stopped answering). It has no author
+  # and never lowers the printer's reliability score.
+  def report_automatic_problem!(printer:, summary:, details: nil, occurred_at: Time.current)
+    write_entry(printer, nil, 'problem', summary:, details:, occurred_at:, automatic: true)
+  end
+
+  # Closes a problem once the app sees the condition behind it has cleared.
+  def resolve_automatic_problem!(problem, at: Time.current)
+    raise Error, 'Only an open problem report can be resolved.' unless problem.open_problem?
+
+    problem.update!(resolved_at: at, resolved_by: nil, resolving_repair: nil)
   end
 
   # Whether a problem or repair lowers the printer's reliability score. Can be

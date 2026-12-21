@@ -5,7 +5,8 @@ class DashboardPresenter
   STATUS_FILTERS = EXCLUSIVE_STATUS_FILTERS
   SPECIAL_FILTERS = (STATUS_FILTERS + %w[my_prints]).freeze
 
-  Card = Struct.new(:printer, :current_job, :last_job, :heads, :snapshot, :latest_reading, keyword_init: true) do
+  Card = Struct.new(:printer, :current_job, :last_job, :heads, :snapshot, :camera_offline, :latest_reading,
+                    keyword_init: true) do
     def idle?
       current_job.nil?
     end
@@ -22,9 +23,12 @@ class DashboardPresenter
       preview_job&.preview_image&.attached?
     end
 
+    # Only a recent photo is shown: an old one would pass off a stale bed as the live view.
     def snapshot_attached?
-      snapshot&.image&.attached?
+      snapshot&.image&.attached? && !camera_offline?
     end
+
+    def camera_offline? = camera_offline == true
 
     def primary_head
       heads.first
@@ -167,12 +171,14 @@ class DashboardPresenter
 
   def build_card(printer)
     job = @active_jobs_by_printer[printer.id]
+    snapshot = PrinterLatestPhoto.for(printer, job)
     Card.new(
       printer: printer,
       current_job: job,
       last_job: job ? nil : @last_jobs_by_printer[printer.id],
       heads: printer.printer_heads.sort_by(&:tool_index),
-      snapshot: latest_snapshot(printer, job),
+      snapshot: snapshot,
+      camera_offline: snapshot.present? && snapshot.stale?(cutoff: camera_cutoff),
       latest_reading: latest_reading(job)
     )
   end
@@ -183,12 +189,5 @@ class DashboardPresenter
     job.telemetry_readings.order(:recorded_at).last
   end
 
-  def latest_snapshot(printer, job)
-    if job
-      job.photo_captures.progress.reverse_chronological.first ||
-        printer.photo_captures.idle.reverse_chronological.first
-    else
-      printer.photo_captures.idle.reverse_chronological.first
-    end
-  end
+  def camera_cutoff = (@camera_cutoff ||= PhotoCapture.stale_cutoff)
 end

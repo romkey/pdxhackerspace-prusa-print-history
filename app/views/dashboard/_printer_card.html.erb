@@ -47,6 +47,11 @@
                         class: 'dashboard-image',
                         alt: "Camera view of #{printer.name}" %>
         <% end %>
+      <% elsif job_visible && card.camera_offline? %>
+        <%= image_tag '/images/placeholder-camera-offline.svg',
+                      class: 'dashboard-image dashboard-image-placeholder',
+                      alt: "Camera offline for #{printer.name}",
+                      title: "No photo from the camera since #{l(card.snapshot.captured_at, format: :precise)}" %>
       <% else %>
         <%= image_tag '/images/placeholder-photo.svg',
                       class: 'dashboard-image dashboard-image-placeholder',

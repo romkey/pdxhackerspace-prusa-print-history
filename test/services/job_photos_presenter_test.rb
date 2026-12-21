@@ -19,7 +19,7 @@ class JobPhotosPresenterTest < ActiveSupport::TestCase
 
   test 'latest_photo_label reflects active and finished jobs' do
     attach_progress_photo(captured_at: 30.minutes.ago)
-    attach_progress_photo(captured_at: 10.minutes.ago)
+    attach_progress_photo(captured_at: 1.minute.ago)
 
     assert_equal 'Current', JobPhotosPresenter.new(@job).latest_photo_label
 
@@ -39,11 +39,32 @@ class JobPhotosPresenterTest < ActiveSupport::TestCase
 
   test 'snapshot_photo returns the latest progress photo' do
     attach_progress_photo(captured_at: 30.minutes.ago)
-    attach_progress_photo(captured_at: 10.minutes.ago)
+    attach_progress_photo(captured_at: 1.minute.ago)
 
     presenter = JobPhotosPresenter.new(@job)
 
     assert_equal @job.photo_captures.chronological.last, presenter.snapshot_photo
+    assert presenter.snapshot_attached?
+  end
+
+  test 'a running job whose newest photo is stale reports the camera offline' do
+    attach_progress_photo(captured_at: 30.minutes.ago)
+    attach_progress_photo(captured_at: 10.minutes.ago)
+
+    presenter = JobPhotosPresenter.new(@job)
+
+    assert presenter.camera_offline?
+    assert_not presenter.snapshot_attached?
+    assert_equal 'Last photo', presenter.latest_photo_label
+  end
+
+  test 'a finished job keeps its last photo however old' do
+    attach_progress_photo(captured_at: 10.minutes.ago)
+    @job.update!(status: 'finished', ended_at: 5.minutes.ago)
+
+    presenter = JobPhotosPresenter.new(@job)
+
+    assert_not presenter.camera_offline?
     assert presenter.snapshot_attached?
   end
 

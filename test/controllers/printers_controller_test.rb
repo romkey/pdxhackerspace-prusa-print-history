@@ -200,6 +200,28 @@ class PrintersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 'JPEG-BYTES', response.body
   end
 
+  test 'camera endpoint does not serve a stale stored photo' do
+    capture = @printer.photo_captures.create!(captured_at: 10.minutes.ago)
+    capture.image.attach(io: StringIO.new('OLD-BYTES'), filename: 'old.jpg', content_type: 'image/jpeg')
+
+    PrinterCamera.stub(:snapshot, nil) do
+      get camera_printer_path(@printer)
+    end
+
+    assert_response :service_unavailable
+  end
+
+  test 'show replaces a stale camera photo with a camera offline placeholder' do
+    capture = @printer.photo_captures.create!(captured_at: 10.minutes.ago)
+    capture.image.attach(io: StringIO.new('OLD-BYTES'), filename: 'old.jpg', content_type: 'image/jpeg')
+
+    get printer_path(@printer)
+
+    assert_response :success
+    assert_select 'img[src="/images/placeholder-camera-offline.svg"]'
+    assert_match(/Camera offline/, response.body)
+  end
+
   test 'camera endpoint returns service unavailable when fetch fails' do
     PrinterCamera.stub(:snapshot, nil) do
       get camera_printer_path(@printer)

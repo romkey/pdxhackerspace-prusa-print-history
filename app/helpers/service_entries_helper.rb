@@ -29,7 +29,10 @@ module ServiceEntriesHelper
   end
 
   def service_entry_author(entry)
-    entry.user&.display_name || 'Shop visitor'
+    return entry.user.display_name if entry.user
+    return 'Automatic' if entry.automatic?
+
+    'Shop visitor'
   end
 
   def service_filter_href(key, value, printer)

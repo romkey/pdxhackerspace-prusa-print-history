@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Camera offline detection. When a printer's camera hasn't sent a photo for three minutes, its last photo is
+  replaced by a gray **Camera offline** box on the dashboard, the printer page and the job list, so an old picture
+  of the bed is no longer passed off as the live view. Change the time under **Settings → Dashboard and footer**.
+- A camera that stays offline that long gets an automatic **Camera not responding** problem in the printer's service
+  log. The problem is resolved on its own when the camera starts sending photos again.
+
+### Fixed
+
+- Print notifications (email and Slack) no longer attach a photo taken long before the print ended or needed
+  attention. A photo is only attached if the camera was still working at that point.
+- Service log entries the app writes itself, such as firmware readings, now show **Automatic** as the author instead
+  of **Shop visitor**.
+
 ## [0.31.0] - 2026-12-13
 
 ### Added

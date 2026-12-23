@@ -151,6 +151,28 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
     assert_nil other.reload.syslog_mac
   end
 
+  test 'a question that could not be sent leaves nothing waiting' do
+    asked_at = 1.hour.ago.floor
+    @printer.update!(stuck_filament_asked_at: asked_at)
+
+    assert_not ask(connect: FakeConnect.new(error: PrusaConnect::Error.new('refused')))
+    assert_nil @printer.reload.stuck_filament_token
+    assert_equal asked_at, @printer.stuck_filament_asked_at
+  end
+
+  test 'an answer that beat a send timeout is kept' do
+    printer = @printer
+    connect = Object.new
+    connect.define_singleton_method(:send_gcode) do |*|
+      StuckFilamentCheck.answer!(Printer.find(printer.id).stuck_filament_token, 'on')
+      raise PrusaConnect::Error, 'timed out'
+    end
+
+    assert_not ask(connect: connect)
+    assert_equal 'on', @printer.reload.stuck_filament_detection
+    assert_operator @printer.stuck_filament_asked_at, :>, 1.minute.ago
+  end
+
   test 'recognizes its own print' do
     named = ->(name) { { 'id' => 7, 'file' => { 'display_name' => name, 'name' => 'FILAME~1.GCO' } } }
 

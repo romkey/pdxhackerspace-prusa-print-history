@@ -81,6 +81,31 @@ module PrinterSyslog
       assert_equal([['after', nil]], recorded.map { |m| [m.text, m.printer_id] })
     end
 
+    test 'uses a sender as soon as it is assigned, and moved' do
+      add('unknown')
+      recorded
+      @printer.learn_syslog_mac!(MAC)
+      add('first', sequence: 2)
+      recorded
+      printers(:prusa_xl).learn_syslog_mac!(MAC)
+      @printer.syslog_messages.delete_all
+      add('second', sequence: 3)
+
+      assert_equal printers(:prusa_xl), recorded.last.printer
+    end
+
+    test 'a printer deleted during a write costs no other printer its messages' do
+      @printer.update!(syslog_mac: MAC)
+      add('kept')
+      @recorder.define_singleton_method(:senders) { { MAC => 0 } }
+
+      assert_empty recorded
+
+      @recorder.singleton_class.remove_method(:senders)
+
+      assert_equal @printer, recorded.sole.printer
+    end
+
     test 'the lookup matches a printer by address, only when exactly one fits' do
       @printer.update!(hostname: '10.0.0.5')
       printers(:prusa_xl).update!(hostname: '10.0.0.6')

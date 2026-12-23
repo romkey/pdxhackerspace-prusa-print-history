@@ -66,10 +66,15 @@ class StuckFilamentCheck
     refuse_unless_quiet!
 
     token = SecureRandom.hex(6)
+    previously_asked_at = @printer.stuck_filament_asked_at
     # Saved first: the answer can arrive before the response does.
     @printer.update!(stuck_filament_token: token, stuck_filament_asked_at: Time.current, stuck_filament_via: via)
-    question = "M118 #{MARKER} #{token}\nM591"
-    via == 'link' ? print_gcode("#{question}\n#{ENABLE_GCODE}\n") : send_gcode(question)
+    begin
+      send_question(token, via)
+    rescue NotPossible
+      forget_question(token, previously_asked_at)
+      raise
+    end
   end
 
   def answer!(token, state)
@@ -95,7 +100,8 @@ class StuckFilamentCheck
     end
   end
 
-  # Asks the printer itself: our record can be a minute old, and M591 stalls a running print.
+  # Asks the printer itself, since our record can be a minute old. A print can still start
+  # before the G-code arrives. That's harmless: M591 only waits for the moves already queued.
   def refuse_unless_quiet!
     state = @client.status&.dig('printer', 'state').to_s
     return if QUIET_STATES.include?(state.upcase)
@@ -103,6 +109,21 @@ class StuckFilamentCheck
     raise NotPossible, "#{@printer.name} is #{state.downcase.presence || 'in an unknown state'}."
   rescue PrinterConnection::Error => e
     raise NotPossible, "#{@printer.name} didn't respond: #{e.message}"
+  end
+
+  def send_question(token, via)
+    question = "M118 #{MARKER} #{token}\nM591"
+    via == 'link' ? print_gcode("#{question}\n#{ENABLE_GCODE}\n") : send_gcode(question)
+  end
+
+  # The question wasn't delivered, so the printer page shouldn't wait for an answer. Unless
+  # the answer came anyway: a timeout can hide a delivery.
+  def forget_question(token, previously_asked_at)
+    @printer.with_lock do
+      next unless @printer.stuck_filament_token == token
+
+      @printer.update!(stuck_filament_token: nil, stuck_filament_asked_at: previously_asked_at)
+    end
   end
 
   # Locked, so a duplicated UDP packet can't be acted on twice.

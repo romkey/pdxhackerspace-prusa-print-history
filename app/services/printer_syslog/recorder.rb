@@ -5,7 +5,6 @@ module PrinterSyslog
     FLUSH_INTERVAL = 1.second
     FLUSH_SIZE = 200
     MAX_BUFFER = 10_000
-    SENDERS_TTL = 30.seconds
     IDENTIFY_INTERVAL = 10.minutes
 
     def initialize
@@ -49,14 +48,14 @@ module PrinterSyslog
       @rows << row
     end
 
+    # Looks the senders up every time, since an address can be assigned to a printer at any
+    # moment. If a printer is deleted between that and the write, the write fails and the next
+    # flush tries again with the printers there are then.
     def store(rows)
-      attributed = rows.map { |row| row.merge(printer_id: senders[row[:mac]]) }
+      printer_ids = senders
+      attributed = rows.map { |row| row.merge(printer_id: printer_ids[row[:mac]]) }
       write(attributed)
       identify(attributed)
-    rescue ActiveRecord::InvalidForeignKey
-      # A printer was deleted since the senders were loaded.
-      @senders = nil
-      write(rows.map { |row| row.merge(printer_id: nil) })
     end
 
     def write(rows)
@@ -66,10 +65,7 @@ module PrinterSyslog
     end
 
     def senders
-      return @senders if @senders && @senders_loaded_at > SENDERS_TTL.ago
-
-      @senders_loaded_at = Time.current
-      @senders = Printer.where.not(syslog_mac: nil).pluck(:syslog_mac, :id).to_h
+      Printer.where.not(syslog_mac: nil).pluck(:syslog_mac, :id).to_h
     end
 
     # Must not raise: the rows are stored by now, and would be stored again.

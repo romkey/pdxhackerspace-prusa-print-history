@@ -66,15 +66,15 @@ class StuckFilamentCheck
     refuse_unless_quiet!
 
     token = SecureRandom.hex(6)
-    previously_asked_at = @printer.stuck_filament_asked_at
     # Saved first: the answer can arrive before the response does.
-    @printer.update!(stuck_filament_token: token, stuck_filament_asked_at: Time.current, stuck_filament_via: via)
-    begin
-      send_question(token, via)
-    rescue NotPossible
-      forget_question(token, previously_asked_at)
-      raise
-    end
+    @printer.update!(stuck_filament_token: token, stuck_filament_asked_at: Time.current, stuck_filament_via: via,
+                     stuck_filament_unsent: false)
+    send_question(token, via)
+  rescue NotPossible
+    # Only noted, not undone: after a timeout the printer may have the question all the same,
+    # and then its answer, and the print a PrusaLink check runs as, must still be recognized.
+    @printer.update!(stuck_filament_unsent: true) if token
+    raise
   end
 
   def answer!(token, state)
@@ -114,16 +114,6 @@ class StuckFilamentCheck
   def send_question(token, via)
     question = "M118 #{MARKER} #{token}\nM591"
     via == 'link' ? print_gcode("#{question}\n#{ENABLE_GCODE}\n") : send_gcode(question)
-  end
-
-  # The question wasn't delivered, so the printer page shouldn't wait for an answer. Unless
-  # the answer came anyway: a timeout can hide a delivery.
-  def forget_question(token, previously_asked_at)
-    @printer.with_lock do
-      next unless @printer.stuck_filament_token == token
-
-      @printer.update!(stuck_filament_token: nil, stuck_filament_asked_at: previously_asked_at)
-    end
   end
 
   # Locked, so a duplicated UDP packet can't be acted on twice.

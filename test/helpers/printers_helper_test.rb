@@ -21,4 +21,15 @@ class PrintersHelperTest < ActionView::TestCase
                  label(stuck_filament_detection: 'on', stuck_filament_asked_at: 5.minutes.ago,
                        stuck_filament_answered_at: hour_ago)
   end
+
+  test 'says when the last stuck filament check could not be sent, unless it was answered anyway' do
+    freeze_time
+    unsent = { stuck_filament_asked_at: 1.minute.ago, stuck_filament_unsent: true }
+
+    assert_equal "The last check couldn't be sent", label(**unsent)
+    assert_match(/\AOn \(.*\), the last check couldn't be sent\z/,
+                 label(stuck_filament_detection: 'on', stuck_filament_answered_at: 1.hour.ago, **unsent))
+    assert_match(/\AOn \([^,]*\)\z/,
+                 label(stuck_filament_detection: 'on', stuck_filament_answered_at: Time.current, **unsent))
+  end
 end

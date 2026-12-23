@@ -151,26 +151,28 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
     assert_nil other.reload.syslog_mac
   end
 
-  test 'a question that could not be sent leaves nothing waiting' do
-    asked_at = 1.hour.ago.floor
-    @printer.update!(stuck_filament_asked_at: asked_at)
+  test 'a question that seems not to have been sent is noted, but its answer still counts' do
+    assert_not ask(connect: FakeConnect.new(error: PrusaConnect::Error.new('timed out')))
+    assert_predicate @printer.reload, :stuck_filament_unsent?
 
-    assert_not ask(connect: FakeConnect.new(error: PrusaConnect::Error.new('refused')))
-    assert_nil @printer.reload.stuck_filament_token
-    assert_equal asked_at, @printer.stuck_filament_asked_at
+    assert_difference -> { @printer.service_entries.repairs.count }, 1 do
+      answer(@printer.stuck_filament_token, 'off')
+    end
+    assert_equal ['uuid-1', 'M591 S1 P'], @connect.sent.last
+
+    ask
+
+    assert_not_predicate @printer.reload, :stuck_filament_unsent?
   end
 
-  test 'an answer that beat a send timeout is kept' do
-    printer = @printer
-    connect = Object.new
-    connect.define_singleton_method(:send_gcode) do |*|
-      StuckFilamentCheck.answer!(Printer.find(printer.id).stuck_filament_token, 'on')
-      raise PrusaConnect::Error, 'timed out'
-    end
+  test 'a PrusaLink check that seemed to fail is still recognized when it runs' do
+    link = FakePrusaLink.new('IDLE')
+    link.define_singleton_method(:upload_file) { |*, **| raise PrinterConnection::Error, 'timed out' }
 
-    assert_not ask(connect: connect)
-    assert_equal 'on', @printer.reload.stuck_filament_detection
-    assert_operator @printer.stuck_filament_asked_at, :>, 1.minute.ago
+    assert_raises(StuckFilamentCheck::NotPossible) do
+      StuckFilamentCheck.new(@printer, client: link, connect: @connect).ask!(via: 'link')
+    end
+    assert StuckFilamentCheck.own_print?(@printer.reload, { 'id' => 7 })
   end
 
   test 'recognizes its own print' do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -308,6 +308,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_130000) do
     t.string "stuck_filament_token"
     t.string "syslog_mac"
     t.string "stuck_filament_via"
+    t.boolean "stuck_filament_unsent", default: false, null: false
     t.index ["camera_issue_id"], name: "index_printers_on_camera_issue_id"
     t.index ["name"], name: "index_printers_on_name", unique: true
     t.index ["out_of_service_since"], name: "index_printers_on_out_of_service_since", where: "(out_of_service_since IS NOT NULL)"

@@ -42,6 +42,10 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
     false
   end
 
+  def end_active_jobs
+    @printer.jobs.active.find_each { |job| job.update!(status: 'finished') }
+  end
+
   def answer(token, reply, state: 'IDLE', connect: @connect)
     StuckFilamentCheck.answer!(token, reply, client: FakePrusaLink.new(state), connect: connect)
   end
@@ -166,6 +170,7 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
   end
 
   test 'a PrusaLink check that seemed to fail is still recognized when it runs' do
+    end_active_jobs
     link = FakePrusaLink.new('IDLE')
     link.define_singleton_method(:upload_file) { |*, **| raise PrinterConnection::Error, 'timed out' }
 
@@ -175,7 +180,30 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
     assert StuckFilamentCheck.own_print?(@printer.reload, { 'id' => 7 })
   end
 
+  test 'a slow failure does not mark a newer check as unsent' do
+    printer = @printer
+    connect = Object.new
+    connect.define_singleton_method(:send_gcode) do |*|
+      Printer.find(printer.id).update!(stuck_filament_token: 'newer', stuck_filament_unsent: false)
+      raise PrusaConnect::Error, 'timed out'
+    end
+
+    assert_not ask(connect: connect)
+    assert_equal ['newer', false], @printer.reload.values_at(:stuck_filament_token, :stuck_filament_unsent)
+  end
+
+  test 'an unnamed print is not taken for the check while a job is tracked' do
+    end_active_jobs
+    @printer.update!(stuck_filament_via: 'link', stuck_filament_asked_at: Time.current)
+
+    assert StuckFilamentCheck.own_print?(@printer, { 'id' => 7 })
+    @printer.jobs.first.update!(status: 'printing')
+
+    assert_not StuckFilamentCheck.own_print?(@printer, { 'id' => 7 })
+  end
+
   test 'recognizes its own print' do
+    end_active_jobs
     named = ->(name) { { 'id' => 7, 'file' => { 'display_name' => name, 'name' => 'FILAME~1.GCO' } } }
 
     assert StuckFilamentCheck.own_print?(@printer, named.call('filament-check.gcode'))

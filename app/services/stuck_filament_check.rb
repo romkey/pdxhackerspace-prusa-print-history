@@ -32,7 +32,8 @@ class StuckFilamentCheck
   end
 
   # Whether what the printer is running is our own PrusaLink check rather than a print.
-  # Right after the start it may not name the file yet.
+  # Right after the start it may not name the file yet. Then it's taken for the check if one was
+  # just asked for, unless a job is being tracked: that is a real print, and must not be ended.
   def self.own_print?(printer, job_payload)
     return false if job_payload.blank?
 
@@ -40,7 +41,8 @@ class StuckFilamentCheck
     names = [file['display_name'], file['name']].compact_blank
     return names.include?(LINK_FILENAME) if names.any?
 
-    printer.stuck_filament_via == 'link' && printer.stuck_filament_asked_at&.after?(2.minutes.ago) == true
+    printer.stuck_filament_via == 'link' && printer.stuck_filament_asked_at&.after?(2.minutes.ago) == true &&
+      printer.jobs.active.none?
   end
 
   # Applies the answer to whichever printer was asked with this token. Unknown, repeated and
@@ -73,7 +75,7 @@ class StuckFilamentCheck
   rescue NotPossible
     # Only noted, not undone: after a timeout the printer may have the question all the same,
     # and then its answer, and the print a PrusaLink check runs as, must still be recognized.
-    @printer.update!(stuck_filament_unsent: true) if token
+    note_unsent(token) if token
     raise
   end
 
@@ -114,6 +116,13 @@ class StuckFilamentCheck
   def send_question(token, via)
     question = "M118 #{MARKER} #{token}\nM591"
     via == 'link' ? print_gcode("#{question}\n#{ENABLE_GCODE}\n") : send_gcode(question)
+  end
+
+  # Unless a newer check has replaced this one, or the answer came anyway.
+  def note_unsent(token)
+    @printer.with_lock do
+      @printer.update!(stuck_filament_unsent: true) if @printer.stuck_filament_token == token
+    end
   end
 
   # Locked, so a duplicated UDP packet can't be acted on twice.

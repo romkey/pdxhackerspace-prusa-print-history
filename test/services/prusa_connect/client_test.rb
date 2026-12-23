@@ -8,7 +8,7 @@ module PrusaConnect
         prusa_connect_token: 'camera-token-12345678',
         prusa_connect_fingerprint: 'fingerprint-abc'
       )
-      @client = Client.new(@printer, snapshot_url: 'https://webcam.connect.prusa3d.com/c/snapshot')
+      @client = Client.new(@printer, snapshot_url: 'https://connect.prusa3d.com/c/snapshot')
     end
 
     test 'upload_snapshot sends token and fingerprint headers' do
@@ -53,9 +53,18 @@ module PrusaConnect
       end
     end
 
+    test 'upload_snapshot reports where a redirect points without following it' do
+      moved = StubResponse.new(Net::HTTPMovedPermanently, '301', 'https://elsewhere.example/c/snapshot')
+      stub_http(moved) do |captured|
+        error = assert_raises(Error) { @client.upload_snapshot('JPEG-BYTES') }
+        assert_includes error.message, '301 to https://elsewhere.example/c/snapshot'
+        assert_equal 1, captured[:count]
+      end
+    end
+
     private
 
-    StubResponse = Struct.new(:klass, :code) do
+    StubResponse = Struct.new(:klass, :code, :location) do
       def self.ok
         new(Net::HTTPOK, '200')
       end
@@ -63,6 +72,7 @@ module PrusaConnect
       def build
         response = klass.new('1.1', code, klass.name.demodulize)
         response.instance_variable_set(:@read, true)
+        response['Location'] = location if location
         response
       end
     end
@@ -72,6 +82,7 @@ module PrusaConnect
       fake_http = Object.new
       fake_http.define_singleton_method(:request) do |request|
         captured[:request] = request
+        captured[:count] = captured.fetch(:count, 0) + 1
         stub_response.build
       end
 

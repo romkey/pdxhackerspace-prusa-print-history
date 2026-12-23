@@ -4,7 +4,7 @@ require 'uri'
 module PrusaConnect
   class Client
     DEFAULT_TIMEOUT = 10
-    SNAPSHOT_URL = ENV.fetch('PRUSA_CONNECT_SNAPSHOT_URL', 'https://webcam.connect.prusa3d.com/c/snapshot')
+    SNAPSHOT_URL = ENV.fetch('PRUSA_CONNECT_SNAPSHOT_URL', 'https://connect.prusa3d.com/c/snapshot')
     MAX_BODY_SIZE = 16.megabytes
 
     def initialize(printer, timeout: DEFAULT_TIMEOUT, snapshot_url: SNAPSHOT_URL)
@@ -30,6 +30,9 @@ module PrusaConnect
         true
       when Net::HTTPTooManyRequests
         raise RateLimited, "Prusa Connect rate limited: #{response.code}"
+      when Net::HTTPRedirection
+        # Not followed: that would send the camera token to whatever host the redirect names.
+        raise Error, "Prusa Connect PUT snapshot redirected: #{response.code} to #{response['Location']}"
       else
         raise Error, "Prusa Connect PUT snapshot failed: #{response.code} #{response.message}"
       end

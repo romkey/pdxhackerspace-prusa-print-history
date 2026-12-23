@@ -14,6 +14,7 @@ class Setting < ApplicationRecord
   DEFAULT_IMAGE_RETENTION_MONTHS = 3
   DEFAULT_JOB_HISTORY_RETENTION_MONTHS = 12
   DEFAULT_CAMERA_STALE_MINUTES = 3
+  DEFAULT_SYSLOG_RETENTION_DAYS = 30
 
   KEYS = %w[
     default_ambient_sensor
@@ -28,6 +29,7 @@ class Setting < ApplicationRecord
     job_history_retention_months
     training_topics
     camera_stale_minutes
+    syslog_retention_days
     ha_last_polled_at
     ha_last_error
     ha_last_status
@@ -127,6 +129,14 @@ class Setting < ApplicationRecord
 
   def self.job_history_retention_months=(value)
     set(:job_history_retention_months, value.presence)
+  end
+
+  def self.syslog_retention_days
+    positive_integer_for(:syslog_retention_days, DEFAULT_SYSLOG_RETENTION_DAYS)
+  end
+
+  def self.syslog_retention_days=(value)
+    set(:syslog_retention_days, value.presence)
   end
 
   # How long a camera may go without a good snapshot before its last photo is hidden as

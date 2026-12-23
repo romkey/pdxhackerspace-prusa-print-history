@@ -718,4 +718,25 @@ class PrinterControlsAccessTest < ActionDispatch::IntegrationTest
     assert_redirected_to printer_path(@printer)
     assert flash[:alert].present?
   end
+
+  test 'an admin can ask about stuck filament detection' do
+    @printer.update!(prusalink_key: 'k')
+    asked = []
+    check = Object.new
+    check.define_singleton_method(:ask!) { |via:| asked << via }
+    StuckFilamentCheck.stub(:new, check) do
+      post check_stuck_filament_printer_path(@printer, via: 'link')
+
+      assert_redirected_to login_path
+
+      login_as(users(:admin))
+      post check_stuck_filament_printer_path(@printer, via: 'link')
+    end
+
+    assert_equal %w[link], asked
+    get printer_path(@printer)
+
+    assert_select 'button', 'Check with PrusaLink'
+    assert_select 'button', text: 'Check now', count: 0
+  end
 end

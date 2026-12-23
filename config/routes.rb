@@ -33,6 +33,7 @@ Rails.application.routes.draw do
       post :resume
       post :stop
       post :submit
+      post :check_stuck_filament
       get :service, to: 'service_entries#index'
       get 'out_of_service/new', to: 'service_entries#new_outage', as: :new_out_of_service
       post :out_of_service, to: 'service_entries#out_of_service'
@@ -55,6 +56,9 @@ Rails.application.routes.draw do
   end
 
   resources :events, only: %i[index]
+
+  get 'printer_logs', to: 'printer_logs#index', as: :printer_logs
+  post 'printer_logs/senders', to: 'printer_logs#identify', as: :printer_log_senders
 
   resources :users, only: %i[index]
 

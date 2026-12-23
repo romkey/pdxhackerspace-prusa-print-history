@@ -1,5 +1,5 @@
 <%= render 'settings/header', title: 'Data retention',
-                              description: 'A nightly job deletes camera photos and preview images older than this. ' \
+                              description: 'A nightly job deletes camera photos and preview images older than this, and old printer logs. ' \
                                            'Job history (jobs, events and telemetry) is only deleted when turned on ' \
                                            'below; active jobs are never removed.' %>
 
@@ -15,6 +15,11 @@
         <div class="col-md-4">
           <%= label_tag 'settings[job_history_retention_months]', 'Keep job history for (months)', class: 'form-label' %>
           <%= number_field_tag 'settings[job_history_retention_months]', Setting.job_history_retention_months,
+                               class: 'form-control', min: 1 %>
+        </div>
+        <div class="col-md-4">
+          <%= label_tag 'settings[syslog_retention_days]', 'Keep printer logs for (days)', class: 'form-label' %>
+          <%= number_field_tag 'settings[syslog_retention_days]', Setting.syslog_retention_days,
                                class: 'form-control', min: 1 %>
         </div>
       </div>

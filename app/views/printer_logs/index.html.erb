@@ -1,0 +1,92 @@
+<div class="container py-4">
+  <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+    <div>
+      <h1 class="h-page-title mb-0">Printer logs</h1>
+      <div class="text-13 text-secondary mt-1">
+        <%= pluralize(number_with_delimiter(@pagy.count), 'message') %>
+        <% if @listing.filter_count.positive? %>
+          · <%= pluralize(@listing.filter_count, 'filter') %> active ·
+          <%= link_to 'Clear', printer_logs_path, class: 'text-decoration-none' %>
+        <% end %>
+        · kept for <%= pluralize(Setting.syslog_retention_days, 'day') %>
+      </div>
+    </div>
+    <%= form_with url: printer_logs_path, method: :get, class: 'd-flex gap-2' do %>
+      <% @listing.to_params(q: nil).each do |key, value| %>
+        <%= hidden_field_tag key, value, id: nil %>
+      <% end %>
+      <%= search_field_tag :q, @listing.query, class: 'form-control form-control-sm', id: 'printer_log_search',
+                                               placeholder: 'Search original text', 'aria-label': 'Search original text' %>
+      <%= button_tag 'Search', name: nil, class: 'btn btn-outline-secondary btn-sm' %>
+    <% end %>
+  </div>
+
+  <% @unidentified_senders.each do |sender| %>
+    <div class="card mb-3">
+      <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2 text-13">
+        <span>
+          <span class="status-dot status-warning me-1"></span>
+          Unknown printer <span class="font-monospace"><%= sender.mac %></span>
+          <span class="text-secondary">
+            from <%= sender.source_ip || 'an unknown address' %>,
+            <%= pluralize(number_with_delimiter(sender.count), 'message') %>,
+            last <%= printer_log_time(sender.last_seen) %>
+          </span>
+        </span>
+        <%= form_with url: printer_log_senders_path, class: 'd-flex gap-2 ms-md-auto' do %>
+          <%= hidden_field_tag :mac, sender.mac, id: nil %>
+          <%= select_tag :printer_id, options_from_collection_for_select(@printers, :id, :name),
+                         id: nil, prompt: 'Which printer is it?', required: true,
+                         class: 'form-select form-select-sm', 'aria-label': 'Printer' %>
+          <%= button_tag 'Assign', name: nil, class: 'btn btn-outline-secondary btn-sm' %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    <%= printer_log_chip @listing, 'Everything', active: !@listing.problems?, show: nil %>
+    <%= printer_log_chip @listing, 'Problems only', active: @listing.problems?, show: 'problems' %>
+  </div>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    <%= printer_log_chip @listing, 'All printers', active: @listing.printer.nil? && !@listing.unidentified?, printer: nil %>
+    <% @printers.each do |printer| %>
+      <%= printer_log_chip @listing, printer.name, active: @listing.printer == printer, printer: printer.id %>
+    <% end %>
+    <% if @unidentified_senders.any? || @listing.unidentified? %>
+      <%= printer_log_chip @listing, 'Unidentified', active: @listing.unidentified?, printer: PrinterLogListing::UNIDENTIFIED %>
+    <% end %>
+  </div>
+
+  <% if @messages.any? %>
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table table-compact mb-0">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Printer</th>
+              <th>Part</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            <%= render partial: 'printer_logs/message', collection: @messages %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <% if @pagy.pages > 1 %>
+      <div class="mt-3">
+        <%== @pagy.series_nav(:bootstrap, anchor_string: 'data-turbo-action="advance"') %>
+      </div>
+    <% end %>
+  <% elsif @listing.filter_count.positive? %>
+    <p class="text-secondary">No messages match these filters.</p>
+  <% else %>
+    <p class="text-secondary">
+      Nothing received yet. Turn on syslog in each printer's metrics and log settings, pointed at this server.
+    </p>
+  <% end %>
+</div>

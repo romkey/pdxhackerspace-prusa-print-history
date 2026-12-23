@@ -1,0 +1,29 @@
+<% result = message.interpretation %>
+<tr>
+  <td class="text-secondary text-nowrap" title="<%= l(message.received_at.in_time_zone, format: :precise) %>">
+    <%= printer_log_time(message.received_at) %>
+  </td>
+  <td class="text-nowrap">
+    <% if message.printer %>
+      <%= link_to message.printer.name, printer_path(message.printer), class: 'text-decoration-none' %>
+    <% else %>
+      <span class="text-secondary font-monospace"><%= message.mac || message.source_ip || 'Unknown' %></span>
+    <% end %>
+  </td>
+  <td class="text-secondary text-nowrap" title="<%= message.component %>"><%= result.area || '—' %></td>
+  <td class="text-break">
+    <% if message.restarted? %>
+      <div class="text-secondary">The printer restarted before this message.</div>
+    <% end %>
+    <% if message.missed_before.positive? %>
+      <div class="text-secondary"><%= pluralize(message.missed_before, 'message') %> before this one didn't arrive.</div>
+    <% end %>
+    <span class="status-dot status-<%= result.tone %> me-1" title="<%= printer_log_severity(message) %>"></span>
+    <% if result.meaning %>
+      <span class="<%= 'fw-medium' if message.problem? %>"><%= result.meaning %></span>
+      <div class="text-12 text-secondary font-monospace"><%= message.text %></div>
+    <% else %>
+      <span class="font-monospace <%= 'fw-medium' if message.problem? %>"><%= message.text %></span>
+    <% end %>
+  </td>
+</tr>

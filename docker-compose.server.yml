@@ -84,6 +84,18 @@ services:
       - redis
     command: bundle exec sidekiq
 
+  # Receives syslog from the printers (answers to the stuck filament detection check).
+  # Set SYSLOG_PORT to the port configured on the printers.
+  syslog:
+    <<: *app-base
+    container_name: prusa-print-history-syslog
+    restart: unless-stopped
+    depends_on:
+      - redis
+    command: ./bin/rails syslog:listen
+    ports:
+      - '${SYSLOG_PORT:-13514}:13514/udp'
+
 volumes:
   prusa-print-history-redisdata:
   prusa-print-history-storage:

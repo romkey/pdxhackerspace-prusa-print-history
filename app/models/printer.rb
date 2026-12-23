@@ -1,5 +1,6 @@
 class Printer < ApplicationRecord
   include PrinterLan
+  include PrinterSyslogSender
 
   encrypts :prusalink_key
   encrypts :prusa_connect_token

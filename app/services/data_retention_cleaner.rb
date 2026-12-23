@@ -9,6 +9,7 @@ class DataRetentionCleaner
   def run!
     purge_expired_credentials
     purge_images
+    purge_syslog
     purge_job_history if Setting.delete_job_history?
   end
 
@@ -27,6 +28,11 @@ class DataRetentionCleaner
     PhotoCapture.where(captured_at: ...cutoff).find_each(&:destroy)
     JobEvent.where(occurred_at: ...cutoff).joins(:photo_attachment).find_each { |event| event.photo.purge }
     Job.where(created_at: ...cutoff).joins(:preview_image_attachment).find_each { |job| job.preview_image.purge }
+  end
+
+  def purge_syslog
+    cutoff = @now - Setting.syslog_retention_days.days
+    PrinterSyslogMessage.where(received_at: ...cutoff).in_batches(of: 10_000).delete_all
   end
 
   def purge_expired_credentials

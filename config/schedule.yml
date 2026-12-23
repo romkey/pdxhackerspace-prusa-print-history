@@ -31,3 +31,9 @@ check_printer_firmware:
   class: 'FanOutPrinterFirmwareChecksJob'
   active_job: true
   description: 'Read each printer firmware version hourly and log changes in the service log'
+
+check_stuck_filament_detection:
+  cron: '20 * * * *'
+  class: 'FanOutStuckFilamentChecksJob'
+  active_job: true
+  description: 'Ask each idle Prusa printer whether stuck filament detection is on, and turn it back on if not'

@@ -127,6 +127,11 @@
           <% end %>
         </div>
         <div class="col-md-6">
+          <%= f.label :syslog_mac, 'Syslog MAC address', class: 'form-label' %>
+          <%= f.text_field :syslog_mac, class: 'form-control', placeholder: '10:9c:70:00:00:01' %>
+          <div class="form-text">Matches log messages to this printer. Usually filled in automatically.</div>
+        </div>
+        <div class="col-md-6">
           <%= f.label :prusa_connect_token, 'Prusa Connect camera token', class: 'form-label' %>
           <% if printer.persisted? && printer.prusa_connect? %>
             <%= f.password_field :prusa_connect_token,

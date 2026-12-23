@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Camera photos reach Prusa Connect again. Prusa retired the address the app was uploading to, so every upload was
+  failing.
+- Photos more than five minutes old are no longer sent to Prusa Connect, so after an outage it doesn't show an old
+  picture as the current one.
+
 ## [0.32.0] - 2026-12-21
 
 ### Added

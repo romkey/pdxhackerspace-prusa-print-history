@@ -54,6 +54,30 @@ class PrusaConnectPhotoUploadJobTest < ActiveJob::TestCase
     assert_equal 'image/jpeg', uploaded[:content_type]
   end
 
+  test 'skips a photo too old to pass off as the live view' do
+    called = false
+
+    PrusaConnect::PhotoUpload.stub(:upload!, ->(*, **) { called = true }) do
+      travel 6.minutes do
+        PrusaConnectPhotoUploadJob.perform_now(@printer.id, 'PhotoCapture', @capture.id)
+      end
+    end
+
+    assert_not called
+  end
+
+  test 'still uploads a photo delayed by less than the age limit' do
+    called = false
+
+    PrusaConnect::PhotoUpload.stub(:upload!, ->(*, **) { called = true }) do
+      travel 4.minutes do
+        PrusaConnectPhotoUploadJob.perform_now(@printer.id, 'PhotoCapture', @capture.id)
+      end
+    end
+
+    assert called
+  end
+
   test 'does nothing when attachable has no image' do
     @capture.image.purge
     called = false

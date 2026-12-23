@@ -339,7 +339,7 @@ GEM
     regexp_parser (2.13.1)
     reline (0.8.0)
       io-console (~> 0.9)
-    rexml (3.5.1)
+    rexml (3.5.2)
     ruby-vips (2.3.0)
       ffi (~> 1.12)
       logger

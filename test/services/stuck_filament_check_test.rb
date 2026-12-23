@@ -122,6 +122,7 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
   end
 
   test 'through PrusaLink it prints a file that asks and then turns detection on' do
+    end_active_jobs
     link = FakePrusaLink.new('FINISHED')
     StuckFilamentCheck.new(@printer, client: link, connect: @connect).ask!(via: 'link')
     token = @printer.reload.stuck_filament_token
@@ -135,6 +136,7 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
   end
 
   test 'PrusaLink works without Prusa Connect, but not out of service or while busy' do
+    end_active_jobs
     @printer.update!(prusa_connect_uuid: nil)
     check = ->(state) { StuckFilamentCheck.new(@printer, client: FakePrusaLink.new(state)).ask!(via: 'link') }
     check.call('IDLE')
@@ -143,6 +145,18 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
     @printer.update!(out_of_service_since: Time.current)
 
     assert_raises(StuckFilamentCheck::NotPossible) { check.call('IDLE') }
+  end
+
+  test 'PrusaLink waits until the last print is recorded as ended' do
+    link = FakePrusaLink.new('FINISHED')
+    check = StuckFilamentCheck.new(@printer, client: link, connect: @connect)
+    error = assert_raises(StuckFilamentCheck::NotPossible) { check.ask!(via: 'link') }
+
+    assert_match(/still recording/, error.message)
+    end_active_jobs
+    check.ask!(via: 'link')
+
+    assert_equal 1, link.uploads.size
   end
 
   test 'the answer teaches the app the syslog address, even one held by another printer' do

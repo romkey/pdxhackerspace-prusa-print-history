@@ -62,6 +62,11 @@
             </li>
 
             <li class="nav-item">
+              <%= link_to 'Printer logs', printer_logs_path,
+                          class: "nav-link #{'active' if controller_name == 'printer_logs'}" %>
+            </li>
+
+            <li class="nav-item">
               <%= link_to 'Users', users_path, class: "nav-link #{'active' if controller_name == 'users'}" %>
             </li>
 

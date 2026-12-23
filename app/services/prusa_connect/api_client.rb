@@ -3,7 +3,7 @@ require 'uri'
 require 'json'
 
 module PrusaConnect
-  # Read-only client for the undocumented Prusa Connect web API (connect.prusa3d.com/app/...).
+  # Client for the undocumented Prusa Connect web API (connect.prusa3d.com/app/...).
   # Endpoints, OAuth parameters and field names come from the community-reverse-engineered
   # spec published with https://github.com/dcode/python-prusa-connect-sdk-client — this is an
   # independent implementation, not a port. Prusa can change the API without notice, so callers
@@ -40,25 +40,45 @@ module PrusaConnect
       get('/app/notifications', limit: limit).fetch('notifications', [])
     end
 
+    # Runs G-code (one command per line) on the printer without starting a print.
+    def send_gcode(uuid, gcode)
+      result = post("/app/printers/#{uuid}/commands/sync", command: 'SEND_GCODE', kwargs: { gcode: gcode })
+      event = result['event']
+      outcome = event.is_a?(Hash) ? event['event'] : nil
+      return true unless %w[REJECTED FAILED].include?(outcome)
+
+      raise Error, "The printer refused G-code from Prusa Connect: #{event['reason'].presence || outcome.downcase}"
+    end
+
     private
 
     def get(path, params = {})
-      raise AuthError, 'Prusa Connect refresh token is not configured' unless configured?
-
       uri = URI("#{BASE_URL}#{path}")
       uri.query = URI.encode_www_form(params) if params.any?
-      response = authorized_get(uri)
-      response = authorized_get(uri, force_refresh: true) if response.is_a?(Net::HTTPUnauthorized)
-      parse(response, "GET #{path}")
+      authorized_request(Net::HTTP::Get.new(uri), "GET #{path}")
+    end
+
+    def post(path, payload)
+      request = Net::HTTP::Post.new(URI("#{BASE_URL}#{path}"))
+      request['Content-Type'] = 'application/json'
+      request.body = payload.to_json
+      authorized_request(request, "POST #{path}")
+    end
+
+    def authorized_request(request, label)
+      raise AuthError, 'Prusa Connect refresh token is not configured' unless configured?
+
+      response = perform_authorized(request)
+      response = perform_authorized(request, force_refresh: true) if response.is_a?(Net::HTTPUnauthorized)
+      parse(response, label)
     rescue Errno::ECONNREFUSED, Net::OpenTimeout, Net::ReadTimeout, SocketError, JSON::ParserError => e
       raise Error, "Prusa Connect request failed: #{e.class} #{e.message}"
     end
 
-    def authorized_get(uri, force_refresh: false)
-      request = Net::HTTP::Get.new(uri)
+    def perform_authorized(request, force_refresh: false)
       request['Authorization'] = "Bearer #{access_token(force_refresh: force_refresh)}"
       request['Accept'] = 'application/json'
-      perform(uri, request)
+      perform(request.uri, request)
     end
 
     def parse(response, label)
@@ -72,16 +92,29 @@ module PrusaConnect
     def access_token(force_refresh: false)
       return @credential.access_token if !force_refresh && @credential.access_token_fresh?
 
-      refresh!
+      refresh!(@credential.access_token)
       @credential.access_token
     end
 
-    def refresh!
+    # Prusa replaces the refresh token on every use, so two jobs must never refresh with the
+    # same one: the second waits here, then finds the first one's new access token.
+    def refresh!(stale_token)
+      failure = @credential.with_lock do
+        next if @credential.access_token_fresh? && @credential.access_token != stale_token
+
+        request_tokens
+      end
+      # Outside the lock's transaction, which would roll back the recorded error.
+      raise_refresh_failure!(failure) if failure
+    end
+
+    # Stores new tokens, or returns the response that refused them.
+    def request_tokens
       uri = URI(TOKEN_URL)
       request = Net::HTTP::Post.new(uri)
       request.set_form_data(grant_type: 'refresh_token', refresh_token: @credential.refresh_token, client_id: CLIENT_ID)
       response = perform(uri, request)
-      raise_refresh_failure!(response) unless response.is_a?(Net::HTTPSuccess)
+      return response unless response.is_a?(Net::HTTPSuccess)
 
       body = JSON.parse(response.body)
       @credential.store_tokens!(
@@ -89,6 +122,7 @@ module PrusaConnect
         expires_in: body['expires_in'] || 3600,
         refresh_token: body['refresh_token']
       )
+      nil
     end
 
     def raise_refresh_failure!(response)

@@ -1,7 +1,7 @@
 class PrintersController < ApplicationController
   before_action :require_login_or_internal, only: %i[index show camera]
-  before_action :require_admin, only: %i[new create edit update destroy pause resume stop submit]
-  before_action :set_printer, only: %i[show edit update destroy camera pause resume stop submit]
+  before_action :require_admin, only: %i[new create edit update destroy pause resume stop submit check_stuck_filament]
+  before_action :set_printer, only: %i[show edit update destroy camera pause resume stop submit check_stuck_filament]
 
   def index
     @printers = Printer.ordered
@@ -41,6 +41,18 @@ class PrintersController < ApplicationController
     name = PrinterControl.new(@printer).submit(file)
     redirect_to @printer, notice: "Submitted #{name} to #{@printer.name}."
   rescue PrinterControl::NotAllowed, PrinterConnection::Error => e
+    redirect_to @printer, alert: e.message
+  end
+
+  # Asks the printer right away; the answer arrives over syslog.
+  def check_stuck_filament
+    via = params.expect(:via).presence_in(StuckFilamentCheck::VIAS)
+    return head :bad_request if via.nil?
+
+    StuckFilamentCheck.new(@printer).ask!(via: via)
+    redirect_to @printer, notice: "Asked #{@printer.name} about stuck filament detection. " \
+                                  'Reload this page in a few seconds for the answer.'
+  rescue StuckFilamentCheck::NotPossible => e
     redirect_to @printer, alert: e.message
   end
 
@@ -111,7 +123,7 @@ class PrintersController < ApplicationController
 
   def printer_params
     permitted = params.expect(printer: [:name, :location, :model, :hostname, :printer_type,
-                                        :prusalink_key, :prusa_connect_token, :prusa_connect_uuid,
+                                        :prusalink_key, :prusa_connect_token, :prusa_connect_uuid, :syslog_mac,
                                         :bambu_serial, :bambu_access_code,
                                         :ha_base_sensor, :camera_url, :hardened_nozzle, :ventilation,
                                         :enforce_claims, :enforce_filament_types,

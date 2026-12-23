@@ -744,6 +744,18 @@ class PrinterPollerTest < ActiveJob::TestCase
     assert_equal 0, job.claim_continue_attempts
   end
 
+  test 'the stuck filament check over PrusaLink is not tracked as a print' do
+    payloads = {
+      status: { 'printer' => { 'state' => 'PRINTING' } },
+      job: { 'id' => 990, 'file' => { 'display_name' => 'filament-check.gcode' } }
+    }
+
+    assert_no_difference -> { Job.count } do
+      PrinterPoller.new(@printer, prusalink: stub_prusalink(payloads), home_assistant: stub_home_assistant).poll!
+    end
+    assert_equal 'printing', @printer.reload.operational_state
+  end
+
   private
 
   def without_environment_columns(&)

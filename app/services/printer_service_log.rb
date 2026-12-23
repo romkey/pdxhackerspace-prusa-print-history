@@ -17,6 +17,7 @@ class PrinterServiceLog
 
   def self.resolve_problem!(...) = new.resolve_problem!(...)
   def self.report_automatic_problem!(...) = new.report_automatic_problem!(...)
+  def self.log_automatic_repair!(...) = new.log_automatic_repair!(...)
   def self.resolve_automatic_problem!(...) = new.resolve_automatic_problem!(...)
   def self.set_reliability!(...) = new.set_reliability!(...)
   def self.take_out_of_service!(...) = new.take_out_of_service!(...)
@@ -64,6 +65,11 @@ class PrinterServiceLog
   # and never lowers the printer's reliability score.
   def report_automatic_problem!(printer:, summary:, details: nil, occurred_at: Time.current)
     write_entry(printer, nil, 'problem', summary:, details:, occurred_at:, automatic: true)
+  end
+
+  # Something the app put right by itself (e.g. a printer setting it turned back on).
+  def log_automatic_repair!(printer:, summary:, details: nil)
+    write_entry(printer, nil, 'repair', summary:, details:, occurred_at: Time.current, automatic: true)
   end
 
   # Closes a problem once the app sees the condition behind it has cleared.

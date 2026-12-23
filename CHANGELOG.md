@@ -7,8 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Stuck filament detection stays on. After every print, and once an hour while a printer isn't busy, the app asks
+  each Prusa printer whether stuck filament detection is on. If it's off, the app turns it back on and adds an
+  automatic entry to the printer's service log. The printer page shows the last answer. This needs the new `syslog`
+  container, syslog turned on at the printer, and Prusa Connect set up; see the README.
+- Admins can check stuck filament detection by hand on a printer's page, through Prusa Connect or PrusaLink. The
+  PrusaLink check runs as a tiny print, so it asks for confirmation first.
+- **Printer logs**, a new page for admins. Everything the printers send over syslog is stored with the printer it came
+  from, and known messages are explained in plain language. Filter by printer or to problems only, and search. Logs
+  are kept for 30 days; change that under **Settings → Data retention**.
+
 ### Fixed
 
+- Two background tasks renewing the Prusa Connect login at the same moment could invalidate it, so an admin had to
+  paste a new refresh token.
 - Camera photos reach Prusa Connect again. Prusa retired the address the app was uploading to, so every upload was
   failing.
 - Photos more than five minutes old are no longer sent to Prusa Connect, so after an outage it doesn't show an old

@@ -36,5 +36,7 @@ en:
       kiosk_clock: "%H:%M:%S"
       kiosk_date: "%A, %b %-d"
       time_only: "%-l:%M %p"
+      time_seconds: "%-l:%M:%S %p"
+      month_day_seconds: "%b %-d, %-l:%M:%S %p"
       month_day: "%b %-d"
       month_day_year: "%b %-d, %Y"

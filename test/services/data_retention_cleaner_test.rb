@@ -36,6 +36,17 @@ class DataRetentionCleanerTest < ActiveSupport::TestCase
     assert PhotoCapture.exists?(recent.id)
   end
 
+  test 'removes printer logs older than their own retention' do
+    Setting.syslog_retention_days = '7'
+    old = PrinterSyslogMessage.create!(text: 'old', received_at: 8.days.ago)
+    recent = PrinterSyslogMessage.create!(text: 'new', received_at: 6.days.ago)
+
+    DataRetentionCleaner.new.run!
+
+    assert_not PrinterSyslogMessage.exists?(old.id)
+    assert PrinterSyslogMessage.exists?(recent.id)
+  end
+
   test 'keeps old job history unless enabled' do
     job = old_job
 

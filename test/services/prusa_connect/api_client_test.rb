@@ -58,6 +58,38 @@ module PrusaConnect
       assert_match(/refresh failed/, @credential.reload.last_error)
     end
 
+    test 'sends G-code as a Connect command' do
+      @credential.store_tokens!(access_token: 'still-good', expires_in: 3600)
+
+      stub_http([response(Net::HTTPOK, { event: { event: 'FINISHED' } }.to_json)]) do |requests|
+        assert @client.send_gcode('u1', "M118 hi\nM591")
+        assert_equal '/app/printers/u1/commands/sync', requests.last.path
+        assert_equal({ 'command' => 'SEND_GCODE', 'kwargs' => { 'gcode' => "M118 hi\nM591" } },
+                     JSON.parse(requests.last.body))
+      end
+    end
+
+    test 'raises when the printer rejects the G-code' do
+      @credential.store_tokens!(access_token: 'still-good', expires_in: 3600)
+      body = { event: { event: 'REJECTED', reason: 'Processing other command' } }.to_json
+
+      stub_http([response(Net::HTTPOK, body)]) do
+        error = assert_raises(Error) { @client.send_gcode('u1', 'M591') }
+        assert_match(/Processing other command/, error.message)
+      end
+    end
+
+    test 'uses the token another process just refreshed instead of refreshing again' do
+      PrusaConnectCredential.find(@credential.id).store_tokens!(access_token: 'theirs', expires_in: 3600)
+
+      stub_http([response(Net::HTTPOK, { printers: [] }.to_json)]) do |requests|
+        @client.printers
+
+        assert_equal 1, requests.size
+        assert_equal 'Bearer theirs', requests.last['Authorization']
+      end
+    end
+
     test 'raises AuthError when no token is configured' do
       assert_raises(AuthError) { ApiClient.new(credential: nil).printers }
     end

@@ -50,6 +50,8 @@ class PrinterPoller
     info_payload     = safe_info
     legacy_payload   = safe_legacy_printer
     job_payload      = resolve_job_payload(status_payload)
+    return handle_check_print(status_payload) if StuckFilamentCheck.own_print?(@printer, job_payload)
+
     file_meta        = resolve_file_meta(job_payload)
     head_entries     = build_head_entries(status_payload, job_payload, info_payload, legacy_payload, file_meta)
     sync_printer_heads!(head_entries)
@@ -74,6 +76,15 @@ class PrinterPoller
   def handle_idle_poll(status_payload)
     finalize_active_jobs!(status_payload: status_payload)
     update_printer_environment!(operational_state: 'idle', status_payload: status_payload)
+    broadcast_live_update
+  end
+
+  # The stuck filament check over PrusaLink runs as a print, but isn't one to track.
+  def handle_check_print(status_payload)
+    status = map_status(status_payload)
+    finalize_active_jobs!(status_payload: status_payload)
+    update_printer_environment!(operational_state: status.in?(Job::ACTIVE_STATUSES) ? status : 'idle',
+                                status_payload: status_payload)
     broadcast_live_update
   end
 

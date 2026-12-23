@@ -169,6 +169,43 @@ without notice and is strictly best-effort.
 
 Optional env overrides: `PRUSA_CONNECT_API_URL`, `PRUSA_ACCOUNT_TOKEN_URL`.
 
+## Stuck filament detection check (optional)
+
+After every print, and hourly while a printer isn't busy, the app asks each Prusa printer whether stuck
+filament detection is on (`M591`). If it's off, the app turns it on permanently (`M591 S1 P`) and adds an
+automatic entry to the printer's service log. The printer page shows the last answer, or that the printer
+didn't reply.
+
+The question goes out through Prusa Connect's `SEND_GCODE` command, because PrusaLink can only run G-code as
+a print. The printer answers over syslog, to the `syslog` container (`bin/rails syslog:listen`).
+
+1. Set up Prusa Connect as above, including each printer's UUID. The printer also needs its PrusaLink key.
+2. Run the `syslog` service from the compose file. It listens on UDP `SYSLOG_PORT` (default 13514, the
+   firmware's default). The printers must be able to reach that port. Syslog has no authentication, so keep it
+   off the internet.
+3. On each printer, in the metrics and log settings, allow metrics, set the host to the Docker host's address,
+   and set the syslog port to `SYSLOG_PORT`.
+
+Admins can also check by hand on a printer's page. **Check now** uses Prusa Connect. **Check with PrusaLink**
+needs only the PrusaLink key and a USB drive in the printer: it uploads `filament-check.gcode` and prints it.
+That moves the head away from the bed, replaces the finished print on the printer's screen, and shows up in Prusa
+Connect's history, so it's never done automatically. The app doesn't record it as a job.
+
+Printers without a load cell (such as the MINI) don't have this feature and show **Not supported**.
+
+## Printer logs (optional)
+
+The `syslog` container stores every log message the printers send. Admins read them under **Printer logs**, with an
+explanation of what each known message means above the original text, filters for one printer or problems only, and
+a search. Set it up with steps 2 and 3 above; Prusa Connect isn't needed.
+
+Prusa firmware identifies itself in syslog only by MAC address. The app works out which printer that is from the
+address it sends from, or from its answer to a stuck filament check. If neither works (Docker can hide the sender's
+address), **Printer logs** lists the unknown sender for an admin to assign, and its earlier messages move with it.
+
+Messages are kept for 30 days; change that under **Settings → Data retention**. Metrics are not stored, so give the
+printer's metrics port a different number from its syslog port.
+
 ## Claim enforcement
 
 **Settings → Training** holds a list of training topics, spelled as in Authentik's `trained_on`

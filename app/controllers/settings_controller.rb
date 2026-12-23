@@ -8,6 +8,7 @@ class SettingsController < ApplicationController
   SETTING_FIELDS = %i[
     default_ambient_sensor dashboard_heading footer_text footer_link_label footer_link_url
     camera_stale_minutes image_retention_months delete_job_history job_history_retention_months
+    syslog_retention_days
     prusa_untrained_message prusa_trained_account_message
     enforce_claims enforce_claims_webhook_url claim_hold_max_pauses enforce_filament_types training_topics
     kiosk_clear_location clear_instructions kiosk_tile_styles

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -250,6 +250,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.index ["printer_id"], name: "index_printer_heads_on_printer_id"
   end
 
+  create_table "printer_syslog_messages", force: :cascade do |t|
+    t.bigint "printer_id"
+    t.datetime "received_at", null: false
+    t.string "source_ip"
+    t.string "mac"
+    t.integer "severity"
+    t.string "component"
+    t.text "text", null: false
+    t.boolean "problem", default: false, null: false
+    t.boolean "restarted", default: false, null: false
+    t.integer "missed_before", default: 0, null: false
+    t.index ["mac", "received_at"], name: "index_printer_syslog_messages_on_mac_and_received_at"
+    t.index ["printer_id", "received_at"], name: "index_printer_syslog_messages_on_printer_id_and_received_at"
+    t.index ["received_at"], name: "index_printer_syslog_messages_on_problems", where: "problem"
+    t.index ["received_at"], name: "index_printer_syslog_messages_on_received_at"
+  end
+
   create_table "printers", force: :cascade do |t|
     t.decimal "ambient_temp", precision: 6, scale: 2
     t.string "camera_url"
@@ -285,10 +302,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
     t.string "required_training", default: [], null: false, array: true
     t.datetime "camera_failing_since"
     t.bigint "camera_issue_id"
+    t.string "stuck_filament_detection"
+    t.datetime "stuck_filament_answered_at"
+    t.datetime "stuck_filament_asked_at"
+    t.string "stuck_filament_token"
+    t.string "syslog_mac"
+    t.string "stuck_filament_via"
+    t.boolean "stuck_filament_unsent", default: false, null: false
     t.index ["camera_issue_id"], name: "index_printers_on_camera_issue_id"
     t.index ["name"], name: "index_printers_on_name", unique: true
     t.index ["out_of_service_since"], name: "index_printers_on_out_of_service_since", where: "(out_of_service_since IS NOT NULL)"
     t.index ["prusa_connect_uuid"], name: "index_printers_on_prusa_connect_uuid"
+    t.index ["stuck_filament_token"], name: "index_printers_on_stuck_filament_token", unique: true, where: "(stuck_filament_token IS NOT NULL)"
+    t.index ["syslog_mac"], name: "index_printers_on_syslog_mac", unique: true, where: "(syslog_mac IS NOT NULL)"
   end
 
   create_table "prusa_connect_credentials", force: :cascade do |t|
@@ -403,6 +429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_120000) do
   add_foreign_key "printer_filament_rules", "filament_types", on_delete: :cascade
   add_foreign_key "printer_filament_rules", "printers", on_delete: :cascade
   add_foreign_key "printer_heads", "printers"
+  add_foreign_key "printer_syslog_messages", "printers", on_delete: :nullify
   add_foreign_key "printers", "service_entries", column: "camera_issue_id", on_delete: :nullify
   add_foreign_key "service_entries", "printers"
   add_foreign_key "service_entries", "service_entries", column: "resolving_repair_id", on_delete: :nullify

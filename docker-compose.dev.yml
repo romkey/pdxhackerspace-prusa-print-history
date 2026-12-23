@@ -98,6 +98,16 @@ services:
       bash -c "bundle check || bundle install &&
                bundle exec sidekiq"
 
+  # Receives syslog from the printers (answers to the stuck filament detection check).
+  syslog:
+    <<: *app-base
+    container_name: prusa-print-history-dev-syslog
+    command: >
+      bash -c "bundle check || bundle install &&
+               exec bin/rails syslog:listen"
+    ports:
+      - '${SYSLOG_PORT:-13514}:13514/udp'
+
   migrate:
     <<: *app-base
     container_name: prusa-print-history-dev-migrate

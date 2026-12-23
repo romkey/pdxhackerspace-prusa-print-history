@@ -38,6 +38,7 @@ class Job < ApplicationRecord
 
   after_commit :sync_owner_print_time_totals, on: %i[create update]
   after_update_commit :release_claim_hold, if: :claimed_while_held?
+  after_commit :check_stuck_filament_detection, on: %i[create update], if: :just_ended?
 
   # Filename, owner, progress, preview, and photos of a private print are visible only to
   # its owner and to admins. Everything else about the print stays public.
@@ -139,6 +140,18 @@ class Job < ApplicationRecord
 
   def release_claim_hold
     ClaimHoldReleaseJob.perform_later(id)
+  end
+
+  def just_ended?
+    saved_change_to_status? && terminal?
+  end
+
+  # A print's G-code can turn detection off and leave it off. The wait lets the printer
+  # finish parking.
+  def check_stuck_filament_detection
+    return unless StuckFilamentCheck.checkable?(printer)
+
+    StuckFilamentCheckJob.set(wait: 30.seconds).perform_later(printer_id)
   end
 
   def sync_owner_print_time_totals

@@ -1,0 +1,19 @@
+<% detection = stuck_filament_label(printer) %>
+<% if detection || (admin? && StuckFilamentCheck.linkable?(printer)) %>
+  <div class="d-flex flex-wrap align-items-center gap-2 text-13 text-secondary mt-1">
+    <span>Stuck filament detection: <%= detection || 'not checked yet' %></span>
+    <% if admin? %>
+      <% if StuckFilamentCheck.checkable?(printer) %>
+        <%= button_to 'Check now', check_stuck_filament_printer_path(printer, via: 'connect'),
+                      class: 'btn btn-outline-secondary btn-sm' %>
+      <% end %>
+      <% if StuckFilamentCheck.linkable?(printer) && !printer.out_of_service? %>
+        <%= button_to 'Check with PrusaLink', check_stuck_filament_printer_path(printer, via: 'link'),
+                      class: 'btn btn-outline-secondary btn-sm',
+                      form: { data: { turbo_confirm: "This runs as a tiny print on #{printer.name}: it moves the head " \
+                                                     'away from the bed, replaces the finished print on its screen, ' \
+                                                     'and turns detection on if it is off. Continue?' } } %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

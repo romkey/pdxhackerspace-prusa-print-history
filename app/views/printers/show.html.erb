@@ -17,6 +17,7 @@
         <% if @printer.firmware_version.present? %>&middot; Firmware <%= @printer.firmware_version %><% end %>
         &middot; <%= render 'shared/printer_status', printer: @printer %>
       </div>
+      <%= render 'printers/stuck_filament', printer: @printer %>
       <%= render 'printers/required_training', printer: @printer, class: 'text-13 mt-1' %>
       <%= render 'printers/enforcement', printer: @printer, class: 'text-13 mt-1' %>
       <div class="d-flex flex-wrap align-items-center gap-2 text-13 mt-2">
@@ -37,7 +38,8 @@
       <% end %>
     </div>
     <% if admin? %>
-      <div>
+      <div class="d-flex gap-2">
+        <%= link_to 'Logs', printer_logs_path(printer: @printer.id), class: 'btn btn-outline-secondary btn-sm' %>
         <%= link_to edit_printer_path(@printer),
                     class: 'btn btn-outline-secondary btn-sm',
                     title: 'Printer settings' do %>

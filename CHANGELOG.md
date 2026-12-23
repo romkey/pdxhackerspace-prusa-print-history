@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
 ### Added
 
 - Stuck filament detection stays on. After every print, and once an hour while a printer isn't busy, the app asks

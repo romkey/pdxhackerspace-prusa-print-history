@@ -66,6 +66,7 @@ class StuckFilamentCheck
   def ask!(via: 'connect')
     refuse_unless_possible!(via)
     refuse_unless_quiet!
+    refuse_unless_recorded! if via == 'link'
 
     token = SecureRandom.hex(6)
     # Saved first: the answer can arrive before the response does.
@@ -100,15 +101,17 @@ class StuckFilamentCheck
     raise NotPossible, "#{@printer.name} isn't set up for Prusa Connect."
   end
 
+  def refuse_unless_printable!
+    raise NotPossible, "#{@printer.name} has no PrusaLink key configured." unless self.class.linkable?(@printer)
+    raise NotPossible, "#{@printer.name} is out of service." if @printer.out_of_service?
+  end
+
   # A job stays open for up to a minute after its print ends. Until then .own_print? couldn't
   # tell our print from that job's.
-  def refuse_unless_printable!
-    name = @printer.name
-    raise NotPossible, "#{name} has no PrusaLink key configured." unless self.class.linkable?(@printer)
-    raise NotPossible, "#{name} is out of service." if @printer.out_of_service?
+  def refuse_unless_recorded!
     return if @printer.jobs.active.none?
 
-    raise NotPossible, "The app is still recording #{name}'s last print. Try again in a minute."
+    raise NotPossible, "The app is still recording #{@printer.name}'s last print. Try again in a minute."
   end
 
   # Asks the printer itself, since our record can be a minute old. A print can still start

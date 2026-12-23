@@ -153,6 +153,11 @@ class StuckFilamentCheckTest < ActiveSupport::TestCase
     error = assert_raises(StuckFilamentCheck::NotPossible) { check.ask!(via: 'link') }
 
     assert_match(/still recording/, error.message)
+    link.state = 'PRINTING'
+    error = assert_raises(StuckFilamentCheck::NotPossible) { check.ask!(via: 'link') }
+
+    assert_match(/is printing/, error.message)
+    link.state = 'FINISHED'
     end_active_jobs
     check.ask!(via: 'link')
 

@@ -29,7 +29,7 @@ networks do not collide across stacks. Services run Postgres 18 and Redis 8.
 | `docker-compose.test.build.yml` | Same as the test stack but forces a rebuild of the thin test image. |
 | `docker-compose.lint.yml` | RuboCop (quick): prebuilt `prusa-print-history-rubocop:latest`, source bind-mounted at `/workspace`; no Postgres. |
 | `docker-compose.lint.build.yml` | Same as the lint stack but **includes** a `build:` for `Dockerfile.rubocop`. |
-| `docker-compose.server.yml` | Prod/staging-style: **no** Postgres service; set `DATABASE_URL` (or `DB_*`) for an external DB. Includes Redis for Sidekiq unless `REDIS_URL` points elsewhere. Image defaults to `ghcr.io/romkey/prusa-print-history:latest`. |
+| `docker-compose.server.yml` | Prod/staging-style: **no** Postgres service; set `DATABASE_URL` (or `DB_*`) for an external DB. Includes Redis for Sidekiq unless `REDIS_URL` points elsewhere. Image defaults to `ghcr.io/romkey/pdxhackerspace-prusa-print-history:latest`. |
 
 Common commands:
 
@@ -55,6 +55,6 @@ bind-mounts at `/workspace`; the server stack uses the built image only.
   builds the RuboCop image and runs it, and `test` runs `bin/rails test` against PostgreSQL 18
   and Redis 8 service containers.
 - **release.yml:** Triggered by `v*` tags; builds `linux/amd64` and `linux/arm64` images and
-  pushes them to `ghcr.io/romkey/prusa-print-history` with `vX.Y.Z`, `vX.Y`, `vX`, and
+  pushes them to `ghcr.io/romkey/pdxhackerspace-prusa-print-history` with `vX.Y.Z`, `vX.Y`, `vX`, and
   `latest` tags.
 - Concurrency: `ci.yml` cancels in-progress runs for the same ref; `release.yml` does not.

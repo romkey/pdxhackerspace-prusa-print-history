@@ -135,7 +135,7 @@ accessors. `HomeAssistantHealthJob` writes `ha_last_*` keys that the Settings pa
 PR. Optional `feature/*` / `fix/*` branches are fine for larger changes. Releasing means:
 bump `VERSION`, move `CHANGELOG.md`'s `[Unreleased]` entries under `[X.Y.Z] - YYYY-MM-DD`, push
 to `main`, then push a `vX.Y.Z` tag — `release.yml` builds and pushes the multi-arch image to
-`ghcr.io/romkey/prusa-print-history`. Migrations run automatically on container start via
+`ghcr.io/romkey/pdxhackerspace-prusa-print-history`. Migrations run automatically on container start via
 `bin/docker-entrypoint` (`db:prepare`); there is no separate deploy migrate step.
 
 A protected `main` with a `staging` integration branch is planned but **not in effect** — see

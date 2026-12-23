@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `docker-compose.server.yml` now defaults to the image releases are published to,
+  `ghcr.io/romkey/pdxhackerspace-prusa-print-history`. Servers that don't set `IMAGE` were pointed at a different name.
+
 ## [0.33.0] - 2026-12-22
 
 ### Added

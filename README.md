@@ -428,7 +428,7 @@ reverse proxy at that.
 - `.github/workflows/release.yml` — triggered by `v*` tags **or manually**
   via the GitHub Actions UI (Actions → Release → Run workflow); builds the
   production image for `linux/amd64` and `linux/arm64` and pushes it to
-  `ghcr.io/<owner>/prusa-print-history` with `vX.Y.Z`, `vX.Y`, `vX`, and
+  `ghcr.io/<owner>/pdxhackerspace-prusa-print-history` with `vX.Y.Z`, `vX.Y`, `vX`, and
   `latest` tags. The manual trigger accepts a `bump` input (`patch` / `minor`
   / `major`, default `patch`) and automatically updates `VERSION`,
   `CHANGELOG.md`, and creates the git tag.

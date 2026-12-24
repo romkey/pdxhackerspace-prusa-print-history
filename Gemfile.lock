@@ -107,7 +107,7 @@ GEM
       unicode (>= 0.4.4.5)
     cssbundling-rails (1.4.3)
       railties (>= 6.0.0)
-    csv (3.3.8)
+    csv (3.3.9)
     date (3.6.0)
     debug (1.13.3)
       irb (~> 1.17)

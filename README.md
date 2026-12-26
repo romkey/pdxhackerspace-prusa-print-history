@@ -210,11 +210,13 @@ first five:
 | `SYSLOG_MAC_ADDRESS` | An unused MAC address starting with `02`, e.g. `02:42:c0:a8:01:32` |
 | `SYSLOG_PORT` | UDP port to listen on (default 13514) |
 | `SYSLOG_DATABASE_URL` | Only if the database is on the Docker host; see below |
+| `SYSLOG_REDIS_URL` | Only if `REDIS_URL` points at a Redis on the Docker host; see below |
 
 The Docker host and a macvlan container can't reach each other over the LAN. So pinging the container from the host
 fails even when it works, and if `DATABASE_URL` uses the host's own LAN address, the container can't reach the
 database. In that case set `SYSLOG_DATABASE_URL` to the same URL with `host.docker.internal` as the host; Postgres must
-accept connections from Docker's networks. If the host is a virtual machine, its virtual switch must allow extra MAC
+accept connections from Docker's networks. Do the same with `SYSLOG_REDIS_URL` if `REDIS_URL` points at a Redis on the
+host; the stack's own Redis needs nothing. If the host is a virtual machine, its virtual switch must allow extra MAC
 addresses (promiscuous mode or MAC spoofing).
 
 After changing the interface, subnet or gateway, run `docker compose down` and `up` again so the network is recreated.

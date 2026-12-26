@@ -99,8 +99,10 @@ services:
       <<: *app-environment
       SYSLOG_LISTEN_PORT: ${SYSLOG_PORT:-13514}
       # A macvlan container can't reach its own Docker host at the host's LAN address. If the database
-      # is on this host, set SYSLOG_DATABASE_URL to the same URL with host.docker.internal as the host.
+      # or an external Redis is on this host, set SYSLOG_DATABASE_URL or SYSLOG_REDIS_URL to the same
+      # URL with host.docker.internal as the host.
       DATABASE_URL: ${SYSLOG_DATABASE_URL:-${DATABASE_URL}}
+      REDIS_URL: ${SYSLOG_REDIS_URL:-${REDIS_URL:-redis://prusa-print-history-redis:6379/0}}
     extra_hosts:
       - host.docker.internal:host-gateway
     # Accept syslog from printers on another subnet, although replies would leave by the internal network.

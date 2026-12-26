@@ -180,11 +180,12 @@ The question goes out through Prusa Connect's `SEND_GCODE` command, because Prus
 a print. The printer answers over syslog, to the `syslog` container (`bin/rails syslog:listen`).
 
 1. Set up Prusa Connect as above, including each printer's UUID. The printer also needs its PrusaLink key.
-2. Run the `syslog` service from the compose file. It listens on UDP `SYSLOG_PORT` (default 13514, the
-   firmware's default). The printers must be able to reach that port. Syslog has no authentication, so keep it
-   off the internet.
-3. On each printer, in the metrics and log settings, allow metrics, set the host to the Docker host's address,
-   and set the syslog port to `SYSLOG_PORT`.
+2. Run the `syslog` service from the compose file, after setting its address (see
+   [Syslog container network](#syslog-container-network)). It listens on UDP `SYSLOG_PORT` (default 13514, the
+   firmware's default). The printers must be able to reach it. Syslog has no authentication, so keep it off the
+   internet.
+3. On each printer, in the metrics and log settings, allow metrics, set the host to `SYSLOG_IP_ADDRESS` (in
+   development, the Docker host's address), and set the syslog port to `SYSLOG_PORT`.
 
 Admins can also check by hand on a printer's page. **Check now** uses Prusa Connect. **Check with PrusaLink**
 needs only the PrusaLink key and a USB drive in the printer: it uploads `filament-check.gcode` and prints it.
@@ -192,6 +193,31 @@ That moves the head away from the bed, replaces the finished print on the printe
 Connect's history, so it's never done automatically. The app doesn't record it as a job.
 
 Printers without a load cell (such as the MINI) don't have this feature and show **Not supported**.
+
+### Syslog container network
+
+In `docker-compose.server.yml` the `syslog` container has its own IP and MAC address on the printers' network
+(a Docker macvlan network), so it never competes with a syslog server on the Docker host. This needs Docker Engine 28
+and Compose 2.33.1 or later, and a wired host interface. Set these in the env file; the stack won't start without the
+first five:
+
+| Variable | Meaning |
+|---|---|
+| `SYSLOG_PARENT_INTERFACE` | Host interface on the printers' network, e.g. `eth0`, or `eth0.20` for tagged VLAN 20 |
+| `SYSLOG_SUBNET` | That network, e.g. `192.168.1.0/24` |
+| `SYSLOG_GATEWAY` | Its router, e.g. `192.168.1.1` |
+| `SYSLOG_IP_ADDRESS` | An unused address in it, outside the DHCP range or reserved |
+| `SYSLOG_MAC_ADDRESS` | An unused MAC address starting with `02`, e.g. `02:42:c0:a8:01:32` |
+| `SYSLOG_PORT` | UDP port to listen on (default 13514) |
+| `SYSLOG_DATABASE_URL` | Only if the database is on the Docker host; see below |
+
+The Docker host and a macvlan container can't reach each other over the LAN. So pinging the container from the host
+fails even when it works, and if `DATABASE_URL` uses the host's own LAN address, the container can't reach the
+database. In that case set `SYSLOG_DATABASE_URL` to the same URL with `host.docker.internal` as the host; Postgres must
+accept connections from Docker's networks. If the host is a virtual machine, its virtual switch must allow extra MAC
+addresses (promiscuous mode or MAC spoofing).
+
+After changing the interface, subnet or gateway, run `docker compose down` and `up` again so the network is recreated.
 
 ## Printer logs (optional)
 

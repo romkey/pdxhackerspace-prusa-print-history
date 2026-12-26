@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The `syslog` container in `docker-compose.server.yml` now has its own IP and MAC address on the printers' network
+  instead of using a port on the server, so it can run beside another syslog server. **Before upgrading**, set
+  `SYSLOG_PARENT_INTERFACE`, `SYSLOG_SUBNET`, `SYSLOG_GATEWAY`, `SYSLOG_IP_ADDRESS` and `SYSLOG_MAC_ADDRESS` in the
+  env file, and point the printers' syslog host at the new address. Needs Docker Engine 28 or later. See the README.
+
 ### Fixed
 
 - `docker-compose.server.yml` now defaults to the image releases are published to,

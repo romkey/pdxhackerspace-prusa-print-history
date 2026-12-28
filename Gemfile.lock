@@ -108,7 +108,7 @@ GEM
     cssbundling-rails (1.4.3)
       railties (>= 6.0.0)
     csv (3.4.0)
-    date (3.6.0)
+    date (3.7.1)
     debug (1.13.3)
       irb (~> 1.17)
       reline (>= 0.3.8)
@@ -116,12 +116,12 @@ GEM
     dotenv-rails (3.2.0)
       dotenv (= 3.2.0)
       railties (>= 6.1)
-    drb (2.2.3)
+    drb (2.3.2)
     erb (6.1.0)
     erubi (1.13.1)
     et-orbi (1.4.2)
       tzinfo
-    faraday (2.15.1)
+    faraday (2.17.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -187,10 +187,10 @@ GEM
     mqtt (0.7.0)
       logger
     msgpack (1.8.8)
-    net-http (0.10.0)
+    net-http (0.11.1)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
-    net-imap (0.6.8)
+    net-imap (0.7.0)
       date
       net-protocol
     net-pop (0.1.2)
@@ -227,7 +227,7 @@ GEM
     omniauth-rails_csrf_protection (2.0.1)
       actionpack (>= 4.2)
       omniauth (~> 2.0)
-    omniauth_openid_connect (0.8.2)
+    omniauth_openid_connect (0.9.0)
       omniauth (>= 1.9, < 3)
       openid_connect (~> 2.2)
       ostruct (~> 0.6.3)
